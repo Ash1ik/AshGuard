@@ -40,8 +40,9 @@ import com.example.ashguard.core.ui.theme.AshColors
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
-import com.example.ashguard.feature.apps.model.MockApp
-import com.example.ashguard.feature.apps.model.MockAppCatalog
+import com.example.ashguard.feature.apps.model.InstalledApp
+import com.example.ashguard.feature.apps.model.PreviewInstalledApps
+import com.example.ashguard.feature.apps.model.PreviewSelectedAppIds
 import kotlinx.coroutines.launch
 
 /**
@@ -51,7 +52,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SaveConfirmationSheet(
-    lockedApps: List<MockApp>,
+    lockedApps: List<InstalledApp>,
     onDismissRequest: () -> Unit,
     onDone: () -> Unit,
     onKeepSelecting: () -> Unit,
@@ -96,13 +97,12 @@ fun SaveConfirmationSheet(
 
 @Composable
 fun SaveConfirmationContent(
-    lockedApps: List<MockApp>,
+    lockedApps: List<InstalledApp>,
     onDone: () -> Unit,
     onKeepSelecting: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val count = lockedApps.size
-    val title = when (count) {
+    val title = when (val count = lockedApps.size) {
         1 -> "1 app is now locked"
         else -> "$count apps are now locked"
     }
@@ -152,11 +152,10 @@ fun SaveConfirmationContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 lockedApps.take(4).forEach { app ->
-                    MockAppIcon(
+                    InstalledAppIcon(
                         app = app,
                         size = 34.dp,
                         cornerRadius = 10.dp,
-                        iconSize = 18.dp,
                     )
                 }
                 if (lockedApps.size > 4) {
@@ -196,7 +195,7 @@ fun SaveConfirmationContent(
 @Preview(name = "Save confirmation sheet", widthDp = 360, showBackground = true, backgroundColor = 0xFFF6F8FC)
 @Composable
 private fun SaveConfirmationSheetPreview() {
-    val apps = MockAppCatalog.apps
+    val apps = PreviewInstalledApps.filter { it.id in PreviewSelectedAppIds }
     AshGuardTheme {
         Box(
             modifier = Modifier
@@ -223,7 +222,7 @@ private fun SaveConfirmationSheetPreview() {
                         )
                     }
                     SaveConfirmationContent(
-                        lockedApps = apps.filter { it.id in MockAppCatalog.initialSelection },
+                        lockedApps = apps,
                         onDone = {},
                         onKeepSelecting = {},
                     )

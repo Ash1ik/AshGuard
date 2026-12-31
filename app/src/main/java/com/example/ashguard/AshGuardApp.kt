@@ -3,7 +3,7 @@ package com.example.ashguard
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -16,7 +16,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,18 +23,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.view.WindowCompat
 import com.example.ashguard.core.ui.theme.AshColors
 import com.example.ashguard.core.ui.theme.AshGuardTheme
-import com.example.ashguard.feature.apps.model.MockAppCatalog
 import com.example.ashguard.feature.apps.ui.AppSelectionScreen
 import com.example.ashguard.feature.onboarding.ui.PinSetupScreen
 import com.example.ashguard.feature.pin.ui.PinLockScreen
 import com.example.ashguard.feature.settings.ui.SettingsScreen
-import com.example.ashguard.feature.splash.ui.AshGuardSplashScreen
-import kotlinx.coroutines.delay
 
 /**
  * UI-only destinations for the navigable prototype.
@@ -57,68 +54,35 @@ private val pinRoutes = setOf(
     AppRoute.PinLockChangePin,
 )
 
-private const val SPLASH_DURATION_MS = 800L
-
 /**
- * Top-level UI-only app entry point.
+ * Application shell: hosts the screens and wires the flows together. The selectable app list is
+ * loaded from PackageManager; PIN entry and lock state remain in-memory UI demonstrations.
  *
- * Android 12+ shows the system splash screen defined by the launch theme, so the app moves
- * straight into its main shell once the first frame is drawn. Android 11 and below use the
- * branded Compose splash for a short beat before fading into the same shell.
+ * Launch uses the AndroidX SplashScreen API; no custom Compose splash UI is shown.
  */
 @Composable
 fun AshGuardApp(modifier: Modifier = Modifier) {
-    val hasSystemSplash = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    var showingSplash by rememberSaveable { mutableStateOf(!hasSystemSplash) }
-
-    LaunchedEffect(showingSplash) {
-        if (showingSplash) {
-            delay(SPLASH_DURATION_MS)
-            showingSplash = false
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AshColors.Background),
-    ) {
-        AnimatedContent(
-            targetState = showingSplash,
-            modifier = Modifier.fillMaxSize(),
-            transitionSpec = {
-                fadeIn(animationSpec = tween(320, delayMillis = 40)) togetherWith
-                    fadeOut(animationSpec = tween(260))
-            },
-            label = "AshGuardSplashTransition",
-        ) { splashVisible ->
-            if (splashVisible) {
-                SystemBarIconAppearance(darkIcons = true)
-                AshGuardSplashScreen()
-            } else {
-                AshGuardMainContent()
-            }
-        }
-    }
-}
-
-/**
- * UI-only application shell: hosts the screen areas, creates temporary mock navigation
- * state, and wires the demonstration flows together. No PIN, app-lock or permission logic lives
- * here or in any screen composable.
- */
-@Composable
-private fun AshGuardMainContent(modifier: Modifier = Modifier) {
     var routeName by rememberSaveable { mutableStateOf(AppRoute.PinSetup.name) }
     val route = AppRoute.valueOf(routeName)
 
-    // UI demonstration state only. Replace with real state management later.
-    var selectedAppIds by remember { mutableStateOf(MockAppCatalog.initialSelection) }
+    // In-memory selection state only; persistence will be added with the real app-lock logic.
+    var selectedAppIds by remember { mutableStateOf(emptySet<String>()) }
     var settingsNotice by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun navigate(target: AppRoute, notice: String? = null) {
         settingsNotice = notice
         routeName = target.name
+    }
+
+    val context = LocalContext.current
+    val apps = remember(context) {
+        runCatching {
+            val packageManager = context.packageManager
+            val intent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+            }
+            packageManager.queryIntentActivities(intent, 0)
+        }.getOrDefault(emptyList())
     }
 
     // Keep the status/navigation bar icons legible across light and dark PIN surfaces.
@@ -161,7 +125,7 @@ private fun AshGuardMainContent(modifier: Modifier = Modifier) {
                 )
 
                 AppRoute.AppSelection -> AppSelectionScreen(
-                    apps = MockAppCatalog.apps,
+                    apps = apps,
                     selectedAppIds = selectedAppIds,
                     onToggleApp = { id ->
                         selectedAppIds = if (id in selectedAppIds) {
@@ -251,6 +215,6 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 private fun AshGuardAppPreview() {
     AshGuardTheme {
-        AshGuardMainContent()
+        AshGuardApp()
     }
 }

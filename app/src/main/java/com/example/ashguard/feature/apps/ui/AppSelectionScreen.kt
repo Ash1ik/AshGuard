@@ -1,5 +1,7 @@
 package com.example.ashguard.feature.apps.ui
 
+import android.annotation.SuppressLint
+import android.content.pm.ResolveInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,9 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,20 +57,28 @@ import com.example.ashguard.feature.apps.components.AppSearchField
 import com.example.ashguard.feature.apps.components.InstalledAppRow
 import com.example.ashguard.feature.apps.components.SaveConfirmationSheet
 import com.example.ashguard.feature.apps.components.SelectionSummary
-import com.example.ashguard.feature.apps.model.MockApp
-import com.example.ashguard.feature.apps.model.MockAppCatalog
+import com.example.ashguard.feature.apps.model.InstalledApp
+import com.example.ashguard.feature.apps.model.PreviewInstalledApps
+import com.example.ashguard.feature.apps.model.PreviewSelectedAppIds
+import com.example.ashguard.feature.apps.model.toInstalledApps
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Main working screen: search the local mock app list, toggle multiple apps and "save".
+ * Main working screen: search the launchable apps installed on this device, toggle multiple
+ * apps and "save".
  *
- * The selection set is owned by the host UI shell so Settings can reflect it. The brief loading
- * and saving states are purely visual demonstrations; nothing is discovered or persisted.
+ * Raw PackageManager results are mapped off the main thread into display rows with resolved
+ * labels, launcher icons and package-based ids. The selection set is owned by the host UI shell.
  */
+@SuppressLint("LocalContextResourcesRead")
 @Composable
 fun AppSelectionScreen(
-    apps: List<MockApp>,
+    apps: List<ResolveInfo>,
     selectedAppIds: Set<String>,
     onToggleApp: (String) -> Unit,
     onClearSelection: () -> Unit,
@@ -75,28 +86,37 @@ fun AppSelectionScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(true) }
     var isSaving by remember { mutableStateOf(false) }
     var showSaveSheet by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        // Mock loading beat so the dedicated loading state can be reviewed in the running app.
-        delay(500L)
-        isLoading = false
+    val resolvedApps by produceState<List<InstalledApp>?>(initialValue = null, apps, context) {
+        val packageManager = context.packageManager
+        val ownPackageName = context.packageName
+        val iconSizePx = (48f * context.resources.displayMetrics.density)
+            .roundToInt()
+            .coerceAtLeast(96)
+        value = withContext(Dispatchers.Default) {
+            apps.toInstalledApps(
+                packageManager = packageManager,
+                ownPackageName = ownPackageName,
+                iconSizePx = iconSizePx,
+            )
+        }
     }
 
-    val selectedApps = remember(apps, selectedAppIds) {
-        apps.filter { it.id in selectedAppIds }
+    val selectedApps = remember(resolvedApps, selectedAppIds) {
+        resolvedApps.orEmpty().filter { it.id in selectedAppIds }
     }
 
     AppSelectionContent(
-        apps = apps,
+        apps = resolvedApps.orEmpty(),
         selectedApps = selectedApps,
         selectedIds = selectedAppIds,
         query = query,
-        isLoading = isLoading,
+        isLoading = resolvedApps == null,
         isSaving = isSaving,
         onQueryChange = { query = it },
         onClearQuery = { query = "" },
@@ -108,7 +128,7 @@ fun AppSelectionScreen(
                 isSaving = true
                 // Mock save progress before showing the success sheet.
                 scope.launch {
-                    delay(650L)
+                    delay(650L.milliseconds)
                     isSaving = false
                     showSaveSheet = true
                 }
@@ -132,8 +152,8 @@ fun AppSelectionScreen(
 
 @Composable
 private fun AppSelectionContent(
-    apps: List<MockApp>,
-    selectedApps: List<MockApp>,
+    apps: List<InstalledApp>,
+    selectedApps: List<InstalledApp>,
     selectedIds: Set<String>,
     query: String,
     isLoading: Boolean,
@@ -309,7 +329,7 @@ private fun AppSelectionContent(
 
 @Composable
 private fun AppRowsCard(
-    apps: List<MockApp>,
+    apps: List<InstalledApp>,
     selectedIds: Set<String>,
     onToggleApp: (String) -> Unit,
     enabled: Boolean,
@@ -413,17 +433,17 @@ private fun SaveBar(
 // Previews
 // ---------------------------------------------------------------------------------------------
 
-private fun previewSelectedApps(ids: Set<String>): List<MockApp> =
-    MockAppCatalog.apps.filter { it.id in ids }
+private fun previewSelectedApps(ids: Set<String>): List<InstalledApp> =
+    PreviewInstalledApps.filter { it.id in ids }
 
 @Preview(name = "App selection – default (3 selected)", widthDp = 360, heightDp = 800, showBackground = true)
 @Composable
 private fun AppSelectionDefaultPreview() {
     AshGuardTheme {
         AppSelectionContent(
-            apps = MockAppCatalog.apps,
-            selectedApps = previewSelectedApps(MockAppCatalog.initialSelection),
-            selectedIds = MockAppCatalog.initialSelection,
+            apps = PreviewInstalledApps,
+            selectedApps = previewSelectedApps(PreviewSelectedAppIds),
+            selectedIds = PreviewSelectedAppIds,
             query = "",
             isLoading = false,
             isSaving = false,
@@ -442,7 +462,7 @@ private fun AppSelectionDefaultPreview() {
 private fun AppSelectionLoadingPreview() {
     AshGuardTheme {
         AppSelectionContent(
-            apps = MockAppCatalog.apps,
+            apps = emptyList(),
             selectedApps = emptyList(),
             selectedIds = emptySet(),
             query = "",
@@ -463,9 +483,9 @@ private fun AppSelectionLoadingPreview() {
 private fun AppSelectionNoResultsPreview() {
     AshGuardTheme {
         AppSelectionContent(
-            apps = MockAppCatalog.apps,
-            selectedApps = previewSelectedApps(MockAppCatalog.initialSelection),
-            selectedIds = MockAppCatalog.initialSelection,
+            apps = PreviewInstalledApps,
+            selectedApps = previewSelectedApps(PreviewSelectedAppIds),
+            selectedIds = PreviewSelectedAppIds,
             query = "Vault",
             isLoading = false,
             isSaving = false,
@@ -484,7 +504,7 @@ private fun AppSelectionNoResultsPreview() {
 private fun AppSelectionNoSelectionPreview() {
     AshGuardTheme {
         AppSelectionContent(
-            apps = MockAppCatalog.apps,
+            apps = PreviewInstalledApps,
             selectedApps = emptyList(),
             selectedIds = emptySet(),
             query = "",

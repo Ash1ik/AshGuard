@@ -35,8 +35,8 @@ import com.example.ashguard.R
 import com.example.ashguard.core.ui.theme.AshColors
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
-import com.example.ashguard.feature.apps.model.MockApp
-import com.example.ashguard.feature.apps.model.MockAppCatalog
+import com.example.ashguard.feature.apps.model.InstalledApp
+import com.example.ashguard.feature.apps.model.PreviewInstalledApps
 
 /**
  * Selectable app row. The whole row is the touch target and announces itself as a checkbox
@@ -44,7 +44,7 @@ import com.example.ashguard.feature.apps.model.MockAppCatalog
  */
 @Composable
 fun InstalledAppRow(
-    app: MockApp,
+    app: InstalledApp,
     selected: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -71,7 +71,7 @@ fun InstalledAppRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MockAppIcon(app = app)
+        InstalledAppIcon(app = app)
         Spacer(Modifier.width(14.dp))
         Text(
             text = app.displayName,
@@ -145,17 +145,17 @@ private fun InstalledAppRowPreview() {
                     .border(1.dp, AshColors.Outline, AshShapes.Card),
             ) {
                 InstalledAppRow(
-                    app = MockAppCatalog.apps[0],
+                    app = PreviewInstalledApps[0],
                     selected = false,
                     onToggle = {},
                 )
                 InstalledAppRow(
-                    app = MockAppCatalog.apps[2],
+                    app = PreviewInstalledApps[2],
                     selected = false,
                     onToggle = {},
                 )
                 InstalledAppRow(
-                    app = MockAppCatalog.apps[15],
+                    app = PreviewInstalledApps[8],
                     selected = true,
                     onToggle = {},
                 )

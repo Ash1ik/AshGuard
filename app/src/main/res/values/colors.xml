@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches AshColors.Background so native and Compose splash surfaces blend seamlessly. -->
     <color name="ashguard_background">#FFF6F8FC</color>
+    <color name="ashguard_icon_background">#FF2F5FE0</color>
 </resources>
