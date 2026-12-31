@@ -32,46 +32,39 @@ import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.feature.apps.ui.AppSelectionScreen
 import com.example.ashguard.feature.onboarding.ui.PinSetupScreen
-import com.example.ashguard.feature.pin.ui.PinLockScreen
 import com.example.ashguard.feature.settings.ui.SettingsScreen
 
 /**
- * UI-only destinations for the navigable prototype.
- * Production navigation and state restoration will live in the real app architecture later.
+ * Destinations for the current app shell. State restoration and production navigation will live
+ * in the real app architecture later.
  */
 private enum class AppRoute {
     PinSetup,
     AppSelection,
     Settings,
-    PinLockPreview,
-    PinLockUnlockAll,
-    PinLockChangePin,
-    PinSetupChange,
 }
 
-private val pinRoutes = setOf(
-    AppRoute.PinLockPreview,
-    AppRoute.PinLockUnlockAll,
-    AppRoute.PinLockChangePin,
-)
-
 /**
- * Application shell: hosts the screens and wires the flows together. The selectable app list is
- * loaded from PackageManager; PIN entry and lock state remain in-memory UI demonstrations.
+ * Application shell: hosts the screens and wires the flows together. Installed apps are loaded
+ * from PackageManager, while the selection remains in memory. PIN setup only collects the new
+ * PIN; secure PIN storage and post-setup navigation are intentionally left for the STEP comments.
  *
  * Launch uses the AndroidX SplashScreen API; no custom Compose splash UI is shown.
  */
 @Composable
 fun AshGuardApp(modifier: Modifier = Modifier) {
+    // STEP 1 — Check whether a PIN is already configured before choosing the first screen.
+    // Read your persistent setup flag / stored PIN here:
+    //   PIN already saved -> AppRoute.AppSelection (dashboard)
+    //   No PIN yet        -> AppRoute.PinSetup
+    // Placeholder: every fresh launch starts with PIN setup until Step 4 is implemented.
     var routeName by rememberSaveable { mutableStateOf(AppRoute.PinSetup.name) }
     val route = AppRoute.valueOf(routeName)
 
     // In-memory selection state only; persistence will be added with the real app-lock logic.
     var selectedAppIds by remember { mutableStateOf(emptySet<String>()) }
-    var settingsNotice by rememberSaveable { mutableStateOf<String?>(null) }
 
-    fun navigate(target: AppRoute, notice: String? = null) {
-        settingsNotice = notice
+    fun navigate(target: AppRoute) {
         routeName = target.name
     }
 
@@ -86,17 +79,12 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
         }.getOrDefault(emptyList())
     }
 
-    // Keep the status/navigation bar icons legible: management screens follow the light/dark
-    // palette, while PIN routes always use the fixed dark navy surface.
-    val useDarkSystemBarIcons = route !in pinRoutes &&
-        AshTheme.colors.background.luminance() > 0.5f
+    // Keep the status/navigation bar icons legible for whichever theme is active.
+    val useDarkSystemBarIcons = AshTheme.colors.background.luminance() > 0.5f
     SystemBarIconAppearance(darkIcons = useDarkSystemBarIcons)
 
     BackHandler(enabled = route == AppRoute.Settings) {
         navigate(AppRoute.AppSelection)
-    }
-    BackHandler(enabled = route in pinRoutes) {
-        navigate(AppRoute.Settings)
     }
 
     Box(
@@ -125,7 +113,15 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
         ) { currentRoute ->
             when (currentRoute) {
                 AppRoute.PinSetup -> PinSetupScreen(
-                    onPinConfirmed = { navigate(AppRoute.AppSelection) },
+                    onPinConfirmed = { newPin ->
+                        // STEP 4 — Save the confirmed PIN configuration.
+                        // Replace this placeholder with real secure storage:
+                        //   - validate and hash/stretch `newPin` (never store the raw PIN)
+                        //   - persist the hash and mark initial PIN setup as complete
+                        //
+                        // STEP 5 — Navigate to the dashboard only after saving succeeds.
+                        // navigate(AppRoute.AppSelection)
+                    },
                 )
 
                 AppRoute.AppSelection -> AppSelectionScreen(
@@ -146,49 +142,6 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
                 AppRoute.Settings -> SettingsScreen(
                     lockedAppCount = selectedAppIds.size,
                     onBack = { navigate(AppRoute.AppSelection) },
-                    onChangePin = { navigate(AppRoute.PinLockChangePin) },
-                    onUnlockAll = { navigate(AppRoute.PinLockUnlockAll) },
-                    onPreviewLockScreen = { navigate(AppRoute.PinLockPreview) },
-                    notice = settingsNotice,
-                    onDismissNotice = { settingsNotice = null },
-                )
-
-                AppRoute.PinLockPreview -> PinLockScreen(
-                    title = "App locked",
-                    description = "Enter your PIN to continue.",
-                    onVerified = { navigate(AppRoute.Settings) },
-                    onBack = { navigate(AppRoute.Settings) },
-                )
-
-                AppRoute.PinLockUnlockAll -> PinLockScreen(
-                    title = "Verify your PIN",
-                    description = "Enter your PIN to unlock all protected apps.",
-                    onVerified = {
-                        selectedAppIds = emptySet()
-                        navigate(
-                            target = AppRoute.Settings,
-                            notice = "All protected apps have been unlocked.",
-                        )
-                    },
-                    onBack = { navigate(AppRoute.Settings) },
-                )
-
-                AppRoute.PinLockChangePin -> PinLockScreen(
-                    title = "Verify your PIN",
-                    description = "Enter your current PIN to change it.",
-                    onVerified = { navigate(AppRoute.PinSetupChange) },
-                    onBack = { navigate(AppRoute.Settings) },
-                )
-
-                AppRoute.PinSetupChange -> PinSetupScreen(
-                    isChangingPin = true,
-                    onExit = { navigate(AppRoute.Settings) },
-                    onPinConfirmed = {
-                        navigate(
-                            target = AppRoute.Settings,
-                            notice = "Your PIN has been updated.",
-                        )
-                    },
                 )
             }
         }

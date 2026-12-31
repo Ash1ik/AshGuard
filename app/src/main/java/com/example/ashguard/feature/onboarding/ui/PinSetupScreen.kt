@@ -64,41 +64,38 @@ import com.example.ashguard.feature.pin.components.shuffledPinDigits
 private enum class PinSetupStep { Create, Confirm }
 
 /**
- * UI-only PIN creation flow: create a 6-digit PIN, then confirm it.
+ * Initial PIN setup flow: collect a 6-digit PIN, then confirm it.
  *
  * The keypad is freshly shuffled whenever the screen is entered and whenever a new entry step
- * or retry starts, while staying stable during digit entry. The typed digits live only in
- * temporary in-memory UI state and are never logged, rendered or persisted. Submitting the
- * confirmation only demonstrates navigation and UI states.
+ * or retry starts, while staying stable during digit entry. Typed digits stay in temporary
+ * in-memory UI state and are never logged, rendered or stored here.
+ *
+ * This screen only handles PIN entry and the matching check. Real secure PIN storage is left
+ * for the host: see STEP 2-4 below and STEP 4-5 in AshGuardApp.
  */
 @Composable
 fun PinSetupScreen(
-    onPinConfirmed: () -> Unit,
+    onPinConfirmed: (String) -> Unit,
     modifier: Modifier = Modifier,
-    isChangingPin: Boolean = false,
-    onExit: (() -> Unit)? = null,
 ) {
     var stepName by rememberSaveable { mutableStateOf(PinSetupStep.Create.name) }
     val step = PinSetupStep.valueOf(stepName)
 
-    // Temporary visual demonstration state only; intentionally not saveable.
+    // STEP 2 — Collect the new 6-digit PIN.
+    // These values are intentionally not saveable; they live in memory only while setting up.
     var firstEntry by remember { mutableStateOf("") }
     var currentInput by remember { mutableStateOf("") }
     var showMismatch by remember { mutableStateOf(false) }
     var keypadDigits by remember { mutableStateOf(shuffledPinDigits()) }
 
-    val canGoBack = step == PinSetupStep.Confirm || onExit != null
+    val canGoBack = step == PinSetupStep.Confirm
 
     fun goBack() {
-        if (step == PinSetupStep.Confirm) {
-            stepName = PinSetupStep.Create.name
-            firstEntry = ""
-            currentInput = ""
-            showMismatch = false
-            keypadDigits = shuffledPinDigits(previous = keypadDigits)
-        } else {
-            onExit?.invoke()
-        }
+        stepName = PinSetupStep.Create.name
+        firstEntry = ""
+        currentInput = ""
+        showMismatch = false
+        keypadDigits = shuffledPinDigits(previous = keypadDigits)
     }
 
     BackHandler(enabled = canGoBack) { goBack() }
@@ -121,6 +118,8 @@ fun PinSetupScreen(
         if (currentInput.length == PIN_LENGTH) {
             when (step) {
                 PinSetupStep.Create -> {
+                    // STEP 2 — First entry accepted; continue to confirmation.
+                    // Add any PIN policy checks you need before moving to the next step.
                     firstEntry = currentInput
                     currentInput = ""
                     showMismatch = false
@@ -129,12 +128,17 @@ fun PinSetupScreen(
                 }
 
                 PinSetupStep.Confirm -> {
+                    // STEP 3 — Compare the confirmation with the first entry.
                     if (currentInput == firstEntry) {
-                        // Clear temporary entries before handing control to the host UI.
+                        val confirmedPin = currentInput
+                        // Clear the temporary UI entries before handing the PIN to the host.
                         firstEntry = ""
                         currentInput = ""
                         showMismatch = false
-                        onPinConfirmed()
+
+                        // STEP 4 — Pass the confirmed PIN to the host so it can be stored.
+                        // See AshGuardApp for secure storage and dashboard navigation.
+                        onPinConfirmed(confirmedPin)
                     } else {
                         currentInput = ""
                         showMismatch = true
@@ -150,7 +154,6 @@ fun PinSetupScreen(
         digits = keypadDigits,
         enteredLength = currentInput.length,
         isError = showMismatch,
-        isChangingPin = isChangingPin,
         canGoBack = canGoBack,
         backspaceEnabled = currentInput.isNotEmpty() || showMismatch,
         onBack = ::goBack,
@@ -167,7 +170,6 @@ private fun PinSetupContent(
     digits: List<Char>,
     enteredLength: Int,
     isError: Boolean,
-    isChangingPin: Boolean,
     canGoBack: Boolean,
     backspaceEnabled: Boolean,
     onBack: () -> Unit,
@@ -177,16 +179,11 @@ private fun PinSetupContent(
     modifier: Modifier = Modifier,
 ) {
     val isConfirm = step == PinSetupStep.Confirm
-    val title = when {
-        !isConfirm && isChangingPin -> "Create a new PIN"
-        !isConfirm -> "Create your PIN"
-        isChangingPin -> "Confirm your new PIN"
-        else -> "Confirm your PIN"
-    }
-    val description = when {
-        !isConfirm -> "Use at least 6 digits to protect your private apps."
-        isChangingPin -> "Re-enter your new PIN to confirm the change."
-        else -> "Re-enter your PIN to make sure it matches."
+    val title = if (isConfirm) "Confirm your PIN" else "Create your PIN"
+    val description = if (isConfirm) {
+        "Re-enter your PIN to make sure it matches."
+    } else {
+        "Use at least 6 digits to protect your private apps."
     }
     val stepIndex = if (isConfirm) 1 else 0
 
@@ -349,7 +346,6 @@ private fun PinSetupEmptyPreview() {
             digits = PIN_PREVIEW_LAYOUT,
             enteredLength = 0,
             isError = false,
-            isChangingPin = false,
             canGoBack = false,
             backspaceEnabled = false,
             onBack = {},
@@ -369,7 +365,6 @@ private fun PinSetupReadyPreview() {
             digits = PIN_PREVIEW_LAYOUT,
             enteredLength = PIN_LENGTH,
             isError = false,
-            isChangingPin = false,
             canGoBack = false,
             backspaceEnabled = true,
             onBack = {},
@@ -389,7 +384,6 @@ private fun PinSetupMismatchPreview() {
             digits = PIN_PREVIEW_LAYOUT_ALT,
             enteredLength = 0,
             isError = true,
-            isChangingPin = false,
             canGoBack = true,
             backspaceEnabled = true,
             onBack = {},
