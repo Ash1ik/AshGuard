@@ -23,7 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshSpacing
 
 /**
@@ -49,14 +49,14 @@ fun EmptyState(
             modifier = Modifier
                 .size(76.dp)
                 .clip(CircleShape)
-                .background(AshColors.PrimarySoft)
-                .border(1.dp, AshColors.Primary.copy(alpha = 0.10f), CircleShape),
+                .background(AshTheme.colors.primarySoft)
+                .border(1.dp, AshTheme.colors.primary.copy(alpha = 0.10f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = AshColors.Primary,
+                tint = AshTheme.colors.primary,
                 modifier = Modifier.size(32.dp),
             )
         }
@@ -64,14 +64,14 @@ fun EmptyState(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = AshColors.TextPrimary,
+            color = AshTheme.colors.textPrimary,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = AshColors.TextSecondary,
+            color = AshTheme.colors.textSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 272.dp),
         )

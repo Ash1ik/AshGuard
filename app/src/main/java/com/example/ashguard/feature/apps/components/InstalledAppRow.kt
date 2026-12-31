@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.feature.apps.model.InstalledApp
@@ -51,7 +51,7 @@ fun InstalledAppRow(
     enabled: Boolean = true,
 ) {
     val rowBackground by animateColorAsState(
-        targetValue = if (selected) AshColors.PrimaryContainer else AshColors.Surface,
+        targetValue = if (selected) AshTheme.colors.primaryContainer else AshTheme.colors.surface,
         animationSpec = tween(durationMillis = 160),
         label = "InstalledAppRowBackground",
     )
@@ -76,7 +76,7 @@ fun InstalledAppRow(
         Text(
             text = app.displayName,
             style = MaterialTheme.typography.titleMedium,
-            color = if (selected) AshColors.OnPrimaryContainer else AshColors.TextPrimary,
+            color = if (selected) AshTheme.colors.onPrimaryContainer else AshTheme.colors.textPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -89,12 +89,12 @@ fun InstalledAppRow(
 @Composable
 private fun SelectionCheck(checked: Boolean) {
     val backgroundColor by animateColorAsState(
-        targetValue = if (checked) AshColors.Primary else AshColors.Surface,
+        targetValue = if (checked) AshTheme.colors.primary else AshTheme.colors.surface,
         animationSpec = tween(durationMillis = 140),
         label = "SelectionCheckBackground",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (checked) AshColors.Primary else AshColors.OutlineStrong,
+        targetValue = if (checked) AshTheme.colors.primary else AshTheme.colors.outlineStrong,
         animationSpec = tween(durationMillis = 140),
         label = "SelectionCheckBorder",
     )
@@ -121,7 +121,7 @@ private fun SelectionCheck(checked: Boolean) {
             Icon(
                 painter = painterResource(R.drawable.ic_check),
                 contentDescription = null,
-                tint = AshColors.OnPrimary,
+                tint = AshTheme.colors.onPrimary,
                 modifier = Modifier
                     .size(16.dp)
                     .graphicsLayer {
@@ -142,7 +142,7 @@ private fun InstalledAppRowPreview() {
             Column(
                 modifier = Modifier
                     .clip(AshShapes.Card)
-                    .border(1.dp, AshColors.Outline, AshShapes.Card),
+                    .border(1.dp, AshTheme.colors.outline, AshShapes.Card),
             ) {
                 InstalledAppRow(
                     app = PreviewInstalledApps[0],

@@ -17,11 +17,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshSpacing
 
 /**
- * Calm, left-aligned top app bar for the light management screens.
+ * Calm, left-aligned top app bar for the management screens.
  * A single top bar with a clear title and optional action keeps navigation flat for v1.
  */
 @Composable
@@ -49,7 +49,7 @@ fun AppLockTopBar(
                 iconRes = R.drawable.ic_arrow_left,
                 contentDescription = navigationContentDescription,
                 onClick = onNavigateBack,
-                contentColor = AshColors.TextPrimary,
+                contentColor = AshTheme.colors.textPrimary,
             )
             Spacer(Modifier.width(AshSpacing.xs))
         }
@@ -58,7 +58,7 @@ fun AppLockTopBar(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
-                color = AshColors.TextPrimary,
+                color = AshTheme.colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
@@ -67,7 +67,7 @@ fun AppLockTopBar(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AshColors.TextSecondary,
+                    color = AshTheme.colors.textSecondary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }

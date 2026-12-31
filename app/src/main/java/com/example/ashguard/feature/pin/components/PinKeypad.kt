@@ -40,7 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshTextStyles
 
@@ -149,26 +149,26 @@ private fun PinDigitKey(
     )
     val containerColor by animateColorAsState(
         targetValue = when {
-            onDark && isPressed && enabled -> AshColors.NavyElevated
-            onDark -> AshColors.NavySurface
-            isPressed && enabled -> AshColors.PrimaryContainer
-            else -> AshColors.Surface
+            onDark && isPressed && enabled -> AshTheme.colors.navyElevated
+            onDark -> AshTheme.colors.navySurface
+            isPressed && enabled -> AshTheme.colors.primaryContainer
+            else -> AshTheme.colors.surface
         },
         label = "PinKeyContainer",
     )
     val borderColor = when {
-        onDark && !enabled -> AshColors.NavyOutline.copy(alpha = 0.55f)
-        onDark && isPressed -> AshColors.PinAccent.copy(alpha = 0.55f)
-        onDark -> AshColors.NavyOutline
-        !enabled -> AshColors.Outline
-        isPressed -> AshColors.Primary.copy(alpha = 0.40f)
-        else -> AshColors.Outline
+        onDark && !enabled -> AshTheme.colors.navyOutline.copy(alpha = 0.55f)
+        onDark && isPressed -> AshTheme.colors.pinAccent.copy(alpha = 0.55f)
+        onDark -> AshTheme.colors.navyOutline
+        !enabled -> AshTheme.colors.outline
+        isPressed -> AshTheme.colors.primary.copy(alpha = 0.40f)
+        else -> AshTheme.colors.outline
     }
     val contentColor = when {
-        !enabled && onDark -> AshColors.PinTextSecondary.copy(alpha = 0.38f)
-        !enabled -> AshColors.DisabledContent
-        onDark -> AshColors.PinTextPrimary
-        else -> AshColors.TextPrimary
+        !enabled && onDark -> AshTheme.colors.pinTextSecondary.copy(alpha = 0.38f)
+        !enabled -> AshTheme.colors.disabledContent
+        onDark -> AshTheme.colors.pinTextPrimary
+        else -> AshTheme.colors.textPrimary
     }
 
     Box(
@@ -184,8 +184,8 @@ private fun PinDigitKey(
                         elevation = 2.dp,
                         shape = CircleShape,
                         clip = false,
-                        ambientColor = AshColors.TextPrimary.copy(alpha = 0.16f),
-                        spotColor = AshColors.TextPrimary.copy(alpha = 0.20f),
+                        ambientColor = AshTheme.colors.textPrimary.copy(alpha = 0.16f),
+                        spotColor = AshTheme.colors.textPrimary.copy(alpha = 0.20f),
                     )
                 } else {
                     Modifier
@@ -230,26 +230,26 @@ private fun PinBackspaceKey(
     )
     val containerColor by animateColorAsState(
         targetValue = when {
-            onDark && isPressed && enabled -> AshColors.NavySurface
+            onDark && isPressed && enabled -> AshTheme.colors.navySurface
             onDark -> Color.Transparent
-            isPressed && enabled -> AshColors.PrimaryContainer
-            else -> AshColors.Surface
+            isPressed && enabled -> AshTheme.colors.primaryContainer
+            else -> AshTheme.colors.surface
         },
         label = "BackspaceContainer",
     )
     val borderColor = when {
-        onDark && !enabled -> AshColors.NavyOutline.copy(alpha = 0.55f)
-        onDark && isPressed -> AshColors.PinAccent.copy(alpha = 0.55f)
-        onDark -> AshColors.NavyOutline
-        !enabled -> AshColors.Outline
-        isPressed -> AshColors.Primary.copy(alpha = 0.40f)
-        else -> AshColors.Outline
+        onDark && !enabled -> AshTheme.colors.navyOutline.copy(alpha = 0.55f)
+        onDark && isPressed -> AshTheme.colors.pinAccent.copy(alpha = 0.55f)
+        onDark -> AshTheme.colors.navyOutline
+        !enabled -> AshTheme.colors.outline
+        isPressed -> AshTheme.colors.primary.copy(alpha = 0.40f)
+        else -> AshTheme.colors.outline
     }
     val contentColor = when {
-        !enabled && onDark -> AshColors.PinTextSecondary.copy(alpha = 0.38f)
-        !enabled -> AshColors.DisabledContent
-        onDark -> AshColors.PinTextSecondary
-        else -> AshColors.TextSecondary
+        !enabled && onDark -> AshTheme.colors.pinTextSecondary.copy(alpha = 0.38f)
+        !enabled -> AshTheme.colors.disabledContent
+        onDark -> AshTheme.colors.pinTextSecondary
+        else -> AshTheme.colors.textSecondary
     }
 
     Box(
@@ -284,7 +284,7 @@ private fun PinBackspaceKey(
 @Composable
 private fun PinKeypadLightPreview() {
     AshGuardTheme {
-        Box(modifier = Modifier.background(AshColors.Background).padding(24.dp)) {
+        Box(modifier = Modifier.background(AshTheme.colors.background).padding(24.dp)) {
             PinKeypad(
                 digits = PIN_PREVIEW_LAYOUT,
                 onDigit = {},
@@ -299,7 +299,7 @@ private fun PinKeypadLightPreview() {
 @Composable
 private fun PinKeypadDarkPreview() {
     AshGuardTheme {
-        Box(modifier = Modifier.background(AshColors.Navy).padding(24.dp)) {
+        Box(modifier = Modifier.background(AshTheme.colors.navy).padding(24.dp)) {
             PinKeypad(
                 digits = PIN_PREVIEW_LAYOUT_ALT,
                 onDigit = {},

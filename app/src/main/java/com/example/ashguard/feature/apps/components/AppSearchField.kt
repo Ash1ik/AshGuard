@@ -35,7 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
 import com.example.ashguard.core.ui.components.AshIconButton
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 
@@ -57,7 +57,7 @@ fun AppSearchField(
     val isFocused by interactionSource.collectIsFocusedAsState()
 
     val borderColor by animateColorAsState(
-        targetValue = if (isFocused) AshColors.Primary else AshColors.Outline,
+        targetValue = if (isFocused) AshTheme.colors.primary else AshTheme.colors.outline,
         label = "SearchFieldBorder",
     )
     val borderWidth by animateDpAsState(
@@ -70,8 +70,8 @@ fun AppSearchField(
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = AshColors.TextPrimary),
-        cursorBrush = SolidColor(AshColors.Primary),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = AshTheme.colors.textPrimary),
+        cursorBrush = SolidColor(AshTheme.colors.primary),
         interactionSource = interactionSource,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
@@ -81,7 +81,7 @@ fun AppSearchField(
                     .fillMaxWidth()
                     .heightIn(min = 54.dp)
                     .clip(AshShapes.Card)
-                    .background(AshColors.Surface)
+                    .background(AshTheme.colors.surface)
                     .border(borderWidth, borderColor, AshShapes.Card)
                     .padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -89,7 +89,7 @@ fun AppSearchField(
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = null,
-                    tint = if (isFocused) AshColors.Primary else AshColors.TextSecondary,
+                    tint = if (isFocused) AshTheme.colors.primary else AshTheme.colors.textSecondary,
                     modifier = Modifier.size(21.dp),
                 )
                 Spacer(Modifier.width(10.dp))
@@ -103,7 +103,7 @@ fun AppSearchField(
                         Text(
                             text = placeholder,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = AshColors.TextSecondary.copy(alpha = 0.82f),
+                            color = AshTheme.colors.textSecondary.copy(alpha = 0.82f),
                             maxLines = 1,
                         )
                     }
@@ -114,9 +114,9 @@ fun AppSearchField(
                         iconRes = R.drawable.ic_close,
                         contentDescription = "Clear search",
                         onClick = onClear,
-                        containerColor = AshColors.SurfaceMuted,
-                        pressedContainerColor = AshColors.PrimaryContainer,
-                        contentColor = AshColors.TextSecondary,
+                        containerColor = AshTheme.colors.surfaceMuted,
+                        pressedContainerColor = AshTheme.colors.primaryContainer,
+                        contentColor = AshTheme.colors.textSecondary,
                         iconSize = 18.dp,
                     )
                 } else {

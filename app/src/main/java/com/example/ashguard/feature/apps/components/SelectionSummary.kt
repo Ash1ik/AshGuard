@@ -22,7 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
 import com.example.ashguard.core.ui.components.AshTextButton
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 
@@ -46,27 +46,27 @@ fun SelectionSummary(
         Icon(
             painter = painterResource(R.drawable.ic_shield_check),
             contentDescription = null,
-            tint = if (count > 0) AshColors.Primary else AshColors.TextSecondary,
+            tint = if (count > 0) AshTheme.colors.primary else AshTheme.colors.textSecondary,
             modifier = Modifier.size(16.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = "Selected",
             style = MaterialTheme.typography.labelLarge,
-            color = AshColors.TextSecondary,
+            color = AshTheme.colors.textSecondary,
         )
         Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
                 .clip(AshShapes.Pill)
-                .background(if (count > 0) AshColors.PrimaryContainer else AshColors.SurfaceMuted)
+                .background(if (count > 0) AshTheme.colors.primaryContainer else AshTheme.colors.surfaceMuted)
                 .padding(horizontal = 8.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = if (count > 0) AshColors.Primary else AshColors.TextSecondary,
+                color = if (count > 0) AshTheme.colors.primary else AshTheme.colors.textSecondary,
             )
         }
         Spacer(Modifier.weight(1f))

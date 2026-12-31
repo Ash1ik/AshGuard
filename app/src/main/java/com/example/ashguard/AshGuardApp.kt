@@ -23,12 +23,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.view.WindowCompat
-import com.example.ashguard.core.ui.theme.AshColors
 import com.example.ashguard.core.ui.theme.AshGuardTheme
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.feature.apps.ui.AppSelectionScreen
 import com.example.ashguard.feature.onboarding.ui.PinSetupScreen
 import com.example.ashguard.feature.pin.ui.PinLockScreen
@@ -85,8 +86,11 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
         }.getOrDefault(emptyList())
     }
 
-    // Keep the status/navigation bar icons legible across light and dark PIN surfaces.
-    SystemBarIconAppearance(darkIcons = route !in pinRoutes)
+    // Keep the status/navigation bar icons legible: management screens follow the light/dark
+    // palette, while PIN routes always use the fixed dark navy surface.
+    val useDarkSystemBarIcons = route !in pinRoutes &&
+        AshTheme.colors.background.luminance() > 0.5f
+    SystemBarIconAppearance(darkIcons = useDarkSystemBarIcons)
 
     BackHandler(enabled = route == AppRoute.Settings) {
         navigate(AppRoute.AppSelection)
@@ -98,7 +102,7 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AshColors.Background),
+            .background(AshTheme.colors.background),
     ) {
         AnimatedContent(
             targetState = route,

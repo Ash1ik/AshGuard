@@ -50,7 +50,7 @@ import com.example.ashguard.core.ui.components.InlineMessage
 import com.example.ashguard.core.ui.components.MessageTone
 import com.example.ashguard.core.ui.components.PrimaryButton
 import com.example.ashguard.core.ui.components.ShieldBadge
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
@@ -193,7 +193,7 @@ private fun PinSetupContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AshColors.Background),
+            .background(AshTheme.colors.background),
     ) {
         Column(
             modifier = Modifier
@@ -225,7 +225,7 @@ private fun PinSetupContent(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.headlineLarge,
-                    color = AshColors.TextPrimary,
+                    color = AshTheme.colors.textPrimary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -233,7 +233,7 @@ private fun PinSetupContent(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = AshColors.TextSecondary,
+                    color = AshTheme.colors.textSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.widthIn(max = 300.dp),
                 )
@@ -303,7 +303,7 @@ private fun SetupProgressHeader(
                 iconRes = R.drawable.ic_arrow_left,
                 contentDescription = stringResource(R.string.cd_go_back),
                 onClick = onBack,
-                contentColor = AshColors.TextPrimary,
+                contentColor = AshTheme.colors.textPrimary,
                 modifier = Modifier.align(Alignment.CenterStart),
             )
         }
@@ -317,14 +317,14 @@ private fun SetupProgressHeader(
             Text(
                 text = "Step ${stepIndex + 1} of 2",
                 style = MaterialTheme.typography.labelMedium,
-                color = AshColors.TextSecondary,
+                color = AshTheme.colors.textSecondary,
             )
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
                 repeat(2) { index ->
                     val active = index <= stepIndex
                     val color by animateColorAsState(
-                        targetValue = if (active) AshColors.Primary else AshColors.Outline,
+                        targetValue = if (active) AshTheme.colors.primary else AshTheme.colors.outline,
                         animationSpec = tween(200),
                         label = "SetupProgressColor",
                     )

@@ -1,50 +1,69 @@
 package com.example.ashguard.core.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 /**
- * AshGuard uses a fixed, brand-owned palette rather than dynamic system colors so that
- * selection, feedback and security states always stay visually consistent.
+ * AshGuard uses a brand-owned palette rather than dynamic system colors so selection, feedback
+ * and security states stay visually consistent. Management screens follow the system light/dark
+ * setting, while the PIN lock surface stays intentionally dark in both themes.
  */
-private val AshColorScheme = lightColorScheme(
-    primary = AshColors.Primary,
-    onPrimary = AshColors.OnPrimary,
-    primaryContainer = AshColors.PrimaryContainer,
-    onPrimaryContainer = AshColors.OnPrimaryContainer,
-    secondary = AshColors.TextSecondary,
-    onSecondary = AshColors.OnPrimary,
-    secondaryContainer = AshColors.SurfaceMuted,
-    onSecondaryContainer = AshColors.TextPrimary,
-    tertiary = AshColors.Success,
-    onTertiary = AshColors.OnPrimary,
-    background = AshColors.Background,
-    onBackground = AshColors.TextPrimary,
-    surface = AshColors.Surface,
-    onSurface = AshColors.TextPrimary,
-    surfaceVariant = AshColors.SurfaceMuted,
-    onSurfaceVariant = AshColors.TextSecondary,
-    outline = AshColors.Outline,
-    outlineVariant = AshColors.Outline,
-    error = AshColors.Error,
-    onError = AshColors.OnPrimary,
-    errorContainer = AshColors.ErrorContainer,
-    onErrorContainer = AshColors.Error,
-    scrim = AshColors.Scrim,
-    surfaceContainer = AshColors.Surface,
-    surfaceContainerHigh = AshColors.Surface,
-    surfaceContainerHighest = AshColors.Surface,
-    surfaceContainerLow = AshColors.Surface,
-    surfaceContainerLowest = AshColors.Surface,
-)
+private fun AshColorPalette.toColorScheme(dark: Boolean): ColorScheme {
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = primary,
+        onPrimary = onPrimary,
+        primaryContainer = primaryContainer,
+        onPrimaryContainer = onPrimaryContainer,
+        secondary = textSecondary,
+        onSecondary = onPrimary,
+        secondaryContainer = surfaceMuted,
+        onSecondaryContainer = textPrimary,
+        tertiary = success,
+        onTertiary = onPrimary,
+        background = background,
+        onBackground = textPrimary,
+        surface = surface,
+        onSurface = textPrimary,
+        surfaceVariant = surfaceMuted,
+        onSurfaceVariant = textSecondary,
+        outline = outline,
+        outlineVariant = outline,
+        error = error,
+        onError = onPrimary,
+        errorContainer = errorContainer,
+        onErrorContainer = error,
+        scrim = scrim,
+        surfaceContainer = surface,
+        surfaceContainerHigh = surface,
+        surfaceContainerHighest = surface,
+        surfaceContainerLow = surface,
+        surfaceContainerLowest = surface,
+    )
+}
+
+private val LightAshColorScheme = LightAshPalette.toColorScheme(dark = false)
+private val DarkAshColorScheme = DarkAshPalette.toColorScheme(dark = true)
 
 @Composable
-fun AshGuardTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = AshColorScheme,
-        typography = AshTypography,
-        shapes = AshMaterialShapes,
-        content = content,
-    )
+fun AshGuardTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    val palette = if (darkTheme) DarkAshPalette else LightAshPalette
+    val colorScheme = if (darkTheme) DarkAshColorScheme else LightAshColorScheme
+
+    CompositionLocalProvider(LocalAshColors provides palette) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AshTypography,
+            shapes = AshMaterialShapes,
+            content = content,
+        )
+    }
 }

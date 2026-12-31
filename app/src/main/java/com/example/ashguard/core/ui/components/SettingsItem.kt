@@ -24,7 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
 
@@ -40,8 +40,8 @@ fun SettingsItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    iconTint: Color = AshColors.Primary,
-    iconContainerColor: Color = AshColors.PrimaryContainer,
+    iconTint: Color = AshTheme.colors.primary,
+    iconContainerColor: Color = AshTheme.colors.primaryContainer,
     showChevron: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -61,13 +61,13 @@ fun SettingsItem(
             modifier = Modifier
                 .size(44.dp)
                 .clip(AshShapes.IconBadge)
-                .background(if (enabled) iconContainerColor else AshColors.SurfaceMuted),
+                .background(if (enabled) iconContainerColor else AshTheme.colors.surfaceMuted),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = if (enabled) iconTint else AshColors.DisabledContent,
+                tint = if (enabled) iconTint else AshTheme.colors.disabledContent,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -78,12 +78,12 @@ fun SettingsItem(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (enabled) AshColors.TextPrimary else AshColors.TextSecondary,
+                color = if (enabled) AshTheme.colors.textPrimary else AshTheme.colors.textSecondary,
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) AshColors.TextSecondary else AshColors.DisabledContent,
+                color = if (enabled) AshTheme.colors.textSecondary else AshTheme.colors.disabledContent,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
@@ -96,7 +96,7 @@ fun SettingsItem(
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = if (enabled) AshColors.TextSecondary else AshColors.OutlineStrong,
+                tint = if (enabled) AshTheme.colors.textSecondary else AshTheme.colors.outlineStrong,
                 modifier = Modifier.size(20.dp),
             )
         }

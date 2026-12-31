@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 
 /** Default UI PIN length. The real security policy will replace this when logic is wired in. */
@@ -67,9 +67,9 @@ fun PinDots(
             )
             val dotColor by animateColorAsState(
                 targetValue = when {
-                    isError -> if (onDarkSurface) AshColors.PinError else AshColors.Error
-                    filled -> if (onDarkSurface) AshColors.PinTextPrimary else AshColors.Primary
-                    else -> if (onDarkSurface) AshColors.PinDotEmpty else AshColors.OutlineStrong
+                    isError -> if (onDarkSurface) AshTheme.colors.pinError else AshTheme.colors.error
+                    filled -> if (onDarkSurface) AshTheme.colors.pinTextPrimary else AshTheme.colors.primary
+                    else -> if (onDarkSurface) AshTheme.colors.pinDotEmpty else AshTheme.colors.outlineStrong
                 },
                 animationSpec = tween(durationMillis = 180),
                 label = "PinDotColor",
@@ -106,7 +106,7 @@ fun PinDots(
 @Composable
 private fun PinDotsDarkPreview() {
     AshGuardTheme {
-        Box(modifier = Modifier.background(AshColors.Navy).padding(24.dp)) {
+        Box(modifier = Modifier.background(AshTheme.colors.navy).padding(24.dp)) {
             androidx.compose.foundation.layout.Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -123,7 +123,7 @@ private fun PinDotsDarkPreview() {
 @Composable
 private fun PinDotsLightPreview() {
     AshGuardTheme {
-        Box(modifier = Modifier.background(AshColors.Background).padding(24.dp)) {
+        Box(modifier = Modifier.background(AshTheme.colors.background).padding(24.dp)) {
             androidx.compose.foundation.layout.Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {

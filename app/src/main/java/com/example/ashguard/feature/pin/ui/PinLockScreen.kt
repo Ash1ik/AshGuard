@@ -45,7 +45,7 @@ import com.example.ashguard.core.ui.components.AshIconButton
 import com.example.ashguard.core.ui.components.InlineMessage
 import com.example.ashguard.core.ui.components.MessageTone
 import com.example.ashguard.core.ui.components.ShieldBadge
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
@@ -181,7 +181,7 @@ private fun PinLockContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AshColors.Navy),
+            .background(AshTheme.colors.navy),
     ) {
         Column(
             modifier = Modifier
@@ -199,24 +199,24 @@ private fun PinLockContent(
                     iconRes = R.drawable.ic_arrow_left,
                     contentDescription = stringResource(R.string.cd_go_back),
                     onClick = onBack,
-                    containerColor = AshColors.NavySurface,
-                    pressedContainerColor = AshColors.NavyElevated,
-                    contentColor = AshColors.PinTextPrimary,
-                    outlineColor = AshColors.NavyOutline,
+                    containerColor = AshTheme.colors.navySurface,
+                    pressedContainerColor = AshTheme.colors.navyElevated,
+                    contentColor = AshTheme.colors.pinTextPrimary,
+                    outlineColor = AshTheme.colors.navyOutline,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         painter = painterResource(R.drawable.ic_shield_check),
                         contentDescription = null,
-                        tint = AshColors.PinTextSecondary,
+                        tint = AshTheme.colors.pinTextSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "AshGuard",
                         style = MaterialTheme.typography.labelLarge,
-                        color = AshColors.PinTextSecondary,
+                        color = AshTheme.colors.pinTextSecondary,
                     )
                 }
             }
@@ -240,7 +240,7 @@ private fun PinLockContent(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.displayLarge,
-                    color = AshColors.PinTextPrimary,
+                    color = AshTheme.colors.pinTextPrimary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -248,7 +248,7 @@ private fun PinLockContent(
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = AshColors.PinTextSecondary,
+                    color = AshTheme.colors.pinTextSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.widthIn(max = 300.dp),
                 )
@@ -310,14 +310,14 @@ private fun PinLockContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_info),
                         contentDescription = null,
-                        tint = AshColors.PinTextSecondary,
+                        tint = AshTheme.colors.pinTextSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "Preview UI states",
                         style = MaterialTheme.typography.labelMedium,
-                        color = AshColors.PinTextSecondary,
+                        color = AshTheme.colors.pinTextSecondary,
                     )
                 }
                 Spacer(Modifier.height(8.dp))

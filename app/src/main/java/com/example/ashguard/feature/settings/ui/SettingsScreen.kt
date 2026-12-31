@@ -41,7 +41,7 @@ import com.example.ashguard.core.ui.components.InlineMessage
 import com.example.ashguard.core.ui.components.MessageTone
 import com.example.ashguard.core.ui.components.SectionHeader
 import com.example.ashguard.core.ui.components.SettingsItem
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
@@ -70,7 +70,7 @@ fun SettingsScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AshColors.Background),
+            .background(AshTheme.colors.background),
     ) {
         Column(
             modifier = Modifier
@@ -133,11 +133,11 @@ fun SettingsScreen(
                         },
                         onClick = { if (lockedAppCount > 0) showUnlockDialog = true },
                         enabled = lockedAppCount > 0,
-                        iconTint = if (lockedAppCount > 0) AshColors.Error else AshColors.DisabledContent,
+                        iconTint = if (lockedAppCount > 0) AshTheme.colors.error else AshTheme.colors.disabledContent,
                         iconContainerColor = if (lockedAppCount > 0) {
-                            AshColors.ErrorContainer
+                            AshTheme.colors.errorContainer
                         } else {
-                            AshColors.SurfaceMuted
+                            AshTheme.colors.surfaceMuted
                         },
                     )
                 }
@@ -157,20 +157,20 @@ fun SettingsScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(AshShapes.Pill)
-                                        .background(AshColors.SurfaceMuted)
+                                        .background(AshTheme.colors.surfaceMuted)
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                 ) {
                                     Text(
                                         text = "Demo",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = AshColors.TextSecondary,
+                                        color = AshTheme.colors.textSecondary,
                                     )
                                 }
                                 Spacer(Modifier.width(4.dp))
                                 Icon(
                                     painter = painterResource(R.drawable.ic_chevron_right),
                                     contentDescription = null,
-                                    tint = AshColors.TextSecondary,
+                                    tint = AshTheme.colors.textSecondary,
                                     modifier = Modifier.size(20.dp),
                                 )
                             }
@@ -187,7 +187,7 @@ fun SettingsScreen(
                 Text(
                     text = "Designed to deter casual access, not a guarantee against device-level bypass.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = AshColors.TextSecondary,
+                    color = AshTheme.colors.textSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -236,8 +236,8 @@ private fun ProtectionStatusCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AshShapes.Card,
-        color = AshColors.Surface,
-        border = BorderStroke(1.dp, AshColors.Outline),
+        color = AshTheme.colors.surface,
+        border = BorderStroke(1.dp, AshTheme.colors.outline),
         shadowElevation = 0.dp,
     ) {
         Row(
@@ -250,7 +250,7 @@ private fun ProtectionStatusCard(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(AshShapes.Feedback)
-                    .background(if (hasProtectedApps) AshColors.PrimaryContainer else AshColors.SurfaceMuted),
+                    .background(if (hasProtectedApps) AshTheme.colors.primaryContainer else AshTheme.colors.surfaceMuted),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -258,7 +258,7 @@ private fun ProtectionStatusCard(
                         if (hasProtectedApps) R.drawable.ic_shield_check else R.drawable.ic_shield,
                     ),
                     contentDescription = null,
-                    tint = if (hasProtectedApps) AshColors.Primary else AshColors.TextSecondary,
+                    tint = if (hasProtectedApps) AshTheme.colors.primary else AshTheme.colors.textSecondary,
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -267,12 +267,12 @@ private fun ProtectionStatusCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
-                    color = AshColors.TextPrimary,
+                    color = AshTheme.colors.textPrimary,
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AshColors.TextSecondary,
+                    color = AshTheme.colors.textSecondary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
@@ -288,8 +288,8 @@ private fun SettingsGroup(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AshShapes.Card,
-        color = AshColors.Surface,
-        border = BorderStroke(1.dp, AshColors.Outline),
+        color = AshTheme.colors.surface,
+        border = BorderStroke(1.dp, AshTheme.colors.outline),
         shadowElevation = 0.dp,
     ) {
         Column(content = content)
@@ -301,8 +301,8 @@ private fun AboutCard(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AshShapes.Card,
-        color = AshColors.Surface,
-        border = BorderStroke(1.dp, AshColors.Outline),
+        color = AshTheme.colors.surface,
+        border = BorderStroke(1.dp, AshTheme.colors.outline),
         shadowElevation = 0.dp,
     ) {
         Row(
@@ -315,13 +315,13 @@ private fun AboutCard(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .size(50.dp)
                     .clip(AshShapes.Feedback)
-                    .background(AshColors.Navy),
+                    .background(AshTheme.colors.navy),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_shield_check),
                     contentDescription = null,
-                    tint = AshColors.PinTextPrimary,
+                    tint = AshTheme.colors.pinTextPrimary,
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -330,18 +330,18 @@ private fun AboutCard(modifier: Modifier = Modifier) {
                 Text(
                     text = "AshGuard",
                     style = MaterialTheme.typography.titleLarge,
-                    color = AshColors.TextPrimary,
+                    color = AshTheme.colors.textPrimary,
                 )
                 Text(
                     text = "Personal App Lock",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AshColors.TextSecondary,
+                    color = AshTheme.colors.textSecondary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 Text(
                     text = "Version 1.0",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AshColors.TextSecondary,
+                    color = AshTheme.colors.textSecondary,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }

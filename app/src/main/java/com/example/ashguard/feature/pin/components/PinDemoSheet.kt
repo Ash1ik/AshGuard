@@ -30,7 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
 import kotlinx.coroutines.launch
@@ -63,7 +63,7 @@ fun PinDemoSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = AshShapes.BottomSheet,
-        containerColor = AshColors.Surface,
+        containerColor = AshTheme.colors.surface,
         tonalElevation = 0.dp,
         dragHandle = {
             Box(
@@ -71,7 +71,7 @@ fun PinDemoSheet(
                     .padding(top = 12.dp, bottom = 4.dp)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(AshShapes.Pill)
-                    .background(AshColors.OutlineStrong),
+                    .background(AshTheme.colors.outlineStrong),
             )
         },
     ) {
@@ -85,34 +85,34 @@ fun PinDemoSheet(
             Box(
                 modifier = Modifier
                     .clip(AshShapes.Pill)
-                    .background(AshColors.PrimaryContainer)
+                    .background(AshTheme.colors.primaryContainer)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = "UI preview only",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AshColors.OnPrimaryContainer,
+                    color = AshTheme.colors.onPrimaryContainer,
                 )
             }
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "Preview PIN states",
                 style = MaterialTheme.typography.titleLarge,
-                color = AshColors.TextPrimary,
+                color = AshTheme.colors.textPrimary,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "Try the temporary screen states used by verification. No PIN is checked or stored.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = AshColors.TextSecondary,
+                color = AshTheme.colors.textSecondary,
             )
             Spacer(Modifier.height(16.dp))
 
             if (isLockedOut) {
                 DemoOptionRow(
                     iconRes = R.drawable.ic_rotate_ccw,
-                    iconTint = AshColors.Primary,
-                    iconContainer = AshColors.PrimaryContainer,
+                    iconTint = AshTheme.colors.primary,
+                    iconContainer = AshTheme.colors.primaryContainer,
                     title = "Reset to PIN entry",
                     description = "Re-enable the keypad and clear the wait message.",
                     onClick = { closeThen(onReset) },
@@ -120,8 +120,8 @@ fun PinDemoSheet(
             } else {
                 DemoOptionRow(
                     iconRes = R.drawable.ic_check_circle,
-                    iconTint = AshColors.Success,
-                    iconContainer = AshColors.SuccessContainer,
+                    iconTint = AshTheme.colors.success,
+                    iconContainer = AshTheme.colors.successContainer,
                     title = "Simulate successful unlock",
                     description = "Continue to the next screen.",
                     onClick = { closeThen(onSimulateSuccess) },
@@ -129,8 +129,8 @@ fun PinDemoSheet(
                 Spacer(Modifier.height(8.dp))
                 DemoOptionRow(
                     iconRes = R.drawable.ic_error,
-                    iconTint = AshColors.Error,
-                    iconContainer = AshColors.ErrorContainer,
+                    iconTint = AshTheme.colors.error,
+                    iconContainer = AshTheme.colors.errorContainer,
                     title = "Simulate incorrect PIN",
                     description = "Show the error message and reshuffle the keypad.",
                     onClick = { closeThen(onSimulateIncorrect) },
@@ -138,8 +138,8 @@ fun PinDemoSheet(
                 Spacer(Modifier.height(8.dp))
                 DemoOptionRow(
                     iconRes = R.drawable.ic_clock,
-                    iconTint = AshColors.Warning,
-                    iconContainer = AshColors.WarningContainer,
+                    iconTint = AshTheme.colors.warning,
+                    iconContainer = AshTheme.colors.warningContainer,
                     title = "Simulate temporary lockout",
                     description = "Disable the keypad and show the wait message.",
                     onClick = { closeThen(onSimulateLockout) },
@@ -162,7 +162,7 @@ private fun DemoOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(AshShapes.Feedback)
-            .border(1.dp, AshColors.Outline, AshShapes.Feedback)
+            .border(1.dp, AshTheme.colors.outline, AshShapes.Feedback)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = AshSpacing.md, vertical = AshSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -186,12 +186,12 @@ private fun DemoOptionRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = AshColors.TextPrimary,
+                color = AshTheme.colors.textPrimary,
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = AshColors.TextSecondary,
+                color = AshTheme.colors.textSecondary,
             )
         }
     }

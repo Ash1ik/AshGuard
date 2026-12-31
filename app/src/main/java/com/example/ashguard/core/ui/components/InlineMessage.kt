@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
@@ -39,29 +39,30 @@ private data class MessagePalette(
     val outline: Color,
 )
 
+@Composable
 private fun messagePalette(tone: MessageTone, onDark: Boolean): MessagePalette = when (tone) {
     MessageTone.Neutral -> if (onDark) {
-        MessagePalette(AshColors.NavySurface, AshColors.PinTextSecondary, AshColors.NavyOutline)
+        MessagePalette(AshTheme.colors.navySurface, AshTheme.colors.pinTextSecondary, AshTheme.colors.navyOutline)
     } else {
-        MessagePalette(AshColors.SurfaceMuted, AshColors.TextSecondary, AshColors.Outline)
+        MessagePalette(AshTheme.colors.surfaceMuted, AshTheme.colors.textSecondary, AshTheme.colors.outline)
     }
 
     MessageTone.Success -> if (onDark) {
-        MessagePalette(AshColors.PinSuccessContainer, AshColors.PinSuccess, AshColors.PinSuccess.copy(alpha = 0.24f))
+        MessagePalette(AshTheme.colors.pinSuccessContainer, AshTheme.colors.pinSuccess, AshTheme.colors.pinSuccess.copy(alpha = 0.24f))
     } else {
-        MessagePalette(AshColors.SuccessContainer, AshColors.Success, Color.Transparent)
+        MessagePalette(AshTheme.colors.successContainer, AshTheme.colors.success, Color.Transparent)
     }
 
     MessageTone.Warning -> if (onDark) {
-        MessagePalette(AshColors.PinWarningContainer, AshColors.PinWarning, AshColors.PinWarning.copy(alpha = 0.24f))
+        MessagePalette(AshTheme.colors.pinWarningContainer, AshTheme.colors.pinWarning, AshTheme.colors.pinWarning.copy(alpha = 0.24f))
     } else {
-        MessagePalette(AshColors.WarningContainer, AshColors.Warning, Color.Transparent)
+        MessagePalette(AshTheme.colors.warningContainer, AshTheme.colors.warning, Color.Transparent)
     }
 
     MessageTone.Error -> if (onDark) {
-        MessagePalette(AshColors.PinErrorContainer, AshColors.PinError, AshColors.PinError.copy(alpha = 0.24f))
+        MessagePalette(AshTheme.colors.pinErrorContainer, AshTheme.colors.pinError, AshTheme.colors.pinError.copy(alpha = 0.24f))
     } else {
-        MessagePalette(AshColors.ErrorContainer, AshColors.Error, Color.Transparent)
+        MessagePalette(AshTheme.colors.errorContainer, AshTheme.colors.error, Color.Transparent)
     }
 }
 

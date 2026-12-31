@@ -49,7 +49,7 @@ import com.example.ashguard.core.ui.components.AshIconButton
 import com.example.ashguard.core.ui.components.EmptyState
 import com.example.ashguard.core.ui.components.PrimaryButton
 import com.example.ashguard.core.ui.components.SectionHeader
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
@@ -180,7 +180,7 @@ private fun AppSelectionContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AshColors.Background),
+            .background(AshTheme.colors.background),
     ) {
         Column(
             modifier = Modifier
@@ -195,10 +195,10 @@ private fun AppSelectionContent(
                         iconRes = R.drawable.ic_settings,
                         contentDescription = "Open settings",
                         onClick = onOpenSettings,
-                        containerColor = AshColors.Surface,
-                        pressedContainerColor = AshColors.PrimaryContainer,
-                        contentColor = AshColors.TextPrimary,
-                        outlineColor = AshColors.Outline,
+                        containerColor = AshTheme.colors.surface,
+                        pressedContainerColor = AshTheme.colors.primaryContainer,
+                        contentColor = AshTheme.colors.textPrimary,
+                        outlineColor = AshTheme.colors.outline,
                         shape = AshShapes.Card,
                     )
                 },
@@ -214,7 +214,7 @@ private fun AppSelectionContent(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     CircularProgressIndicator(
-                        color = AshColors.Primary,
+                        color = AshTheme.colors.primary,
                         strokeWidth = 3.dp,
                         modifier = Modifier.size(32.dp),
                     )
@@ -222,7 +222,7 @@ private fun AppSelectionContent(
                     Text(
                         text = "Loading installed apps…",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = AshColors.TextSecondary,
+                        color = AshTheme.colors.textSecondary,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -338,8 +338,8 @@ private fun AppRowsCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AshShapes.Card,
-        color = AshColors.Surface,
-        border = BorderStroke(1.dp, AshColors.Outline),
+        color = AshTheme.colors.surface,
+        border = BorderStroke(1.dp, AshTheme.colors.outline),
         shadowElevation = 0.dp,
     ) {
         Column {
@@ -354,7 +354,7 @@ private fun AppRowsCard(
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 74.dp),
                         thickness = 1.dp,
-                        color = AshColors.Outline,
+                        color = AshTheme.colors.outline,
                     )
                 }
             }
@@ -368,8 +368,8 @@ private fun SelectedEmptyHint(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(AshShapes.Card)
-            .background(AshColors.Surface)
-            .border(1.dp, AshColors.Outline, AshShapes.Card)
+            .background(AshTheme.colors.surface)
+            .border(1.dp, AshTheme.colors.outline, AshShapes.Card)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -377,13 +377,13 @@ private fun SelectedEmptyHint(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(AshShapes.IconBadge)
-                .background(AshColors.SurfaceMuted),
+                .background(AshTheme.colors.surfaceMuted),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_shield_check),
                 contentDescription = null,
-                tint = AshColors.TextSecondary,
+                tint = AshTheme.colors.textSecondary,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -391,7 +391,7 @@ private fun SelectedEmptyHint(modifier: Modifier = Modifier) {
         Text(
             text = "No apps selected yet. Tap an app below to protect it.",
             style = MaterialTheme.typography.bodyMedium,
-            color = AshColors.TextSecondary,
+            color = AshTheme.colors.textSecondary,
             modifier = Modifier.weight(1f),
         )
     }
@@ -413,7 +413,7 @@ private fun SaveBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(AshColors.Background)
+            .background(AshTheme.colors.background)
             .padding(horizontal = AshSpacing.lg)
             .padding(top = AshSpacing.sm, bottom = AshSpacing.md),
     ) {

@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 
 /**
@@ -38,34 +38,34 @@ fun ShieldBadge(
     val haloBrush = if (onDark) {
         Brush.radialGradient(
             colors = listOf(
-                AshColors.Primary.copy(alpha = 0.34f),
-                AshColors.Primary.copy(alpha = 0.10f),
+                AshTheme.colors.primary.copy(alpha = 0.34f),
+                AshTheme.colors.primary.copy(alpha = 0.10f),
                 Color.Transparent,
             ),
         )
     } else {
         Brush.radialGradient(
             colors = listOf(
-                AshColors.Primary.copy(alpha = 0.18f),
-                AshColors.Primary.copy(alpha = 0.06f),
+                AshTheme.colors.primary.copy(alpha = 0.18f),
+                AshTheme.colors.primary.copy(alpha = 0.06f),
                 Color.Transparent,
             ),
         )
     }
 
-    val ringColor = if (onDark) AshColors.NavyOutline else AshColors.Primary.copy(alpha = 0.10f)
+    val ringColor = if (onDark) AshTheme.colors.navyOutline else AshTheme.colors.primary.copy(alpha = 0.10f)
     val badgeBrush = if (onDark) {
         Brush.linearGradient(
-            colors = listOf(Color(0xFF2A3E5D), AshColors.NavySurface, Color(0xFF131F33)),
+            colors = listOf(Color(0xFF2A3E5D), AshTheme.colors.navySurface, Color(0xFF131F33)),
         )
     } else {
         Brush.linearGradient(
-            colors = listOf(Color(0xFF4F7FF2), AshColors.Primary, Color(0xFF1D48BE)),
+            colors = listOf(Color(0xFF4F7FF2), Color(0xFF2457D6), Color(0xFF1D48BE)),
         )
     }
-    val badgeBorder = if (onDark) AshColors.PinAccent.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.22f)
-    val dotColor = if (onDark) AshColors.PinAccent else Color(0xFF6FD8C0)
-    val dotCutout = if (onDark) AshColors.Navy else AshColors.Background
+    val badgeBorder = if (onDark) AshTheme.colors.pinAccent.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.22f)
+    val dotColor = if (onDark) AshTheme.colors.pinAccent else Color(0xFF6FD8C0)
+    val dotCutout = if (onDark) AshTheme.colors.navy else AshTheme.colors.background
 
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Box(
@@ -82,8 +82,8 @@ fun ShieldBadge(
                     elevation = 12.dp,
                     shape = CircleShape,
                     clip = false,
-                    ambientColor = AshColors.Primary.copy(alpha = 0.45f),
-                    spotColor = AshColors.Primary.copy(alpha = 0.45f),
+                    ambientColor = AshTheme.colors.primary.copy(alpha = 0.45f),
+                    spotColor = AshTheme.colors.primary.copy(alpha = 0.45f),
                 )
                 .clip(CircleShape)
                 .background(badgeBrush)

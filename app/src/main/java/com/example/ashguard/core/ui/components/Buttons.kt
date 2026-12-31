@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 
 /**
@@ -55,11 +55,11 @@ fun PrimaryButton(
     loading: Boolean = false,
     loadingText: String? = null,
     @DrawableRes leadingIconRes: Int? = null,
-    containerColor: Color = AshColors.Primary,
-    contentColor: Color = AshColors.OnPrimary,
-    pressedContainerColor: Color = AshColors.PrimaryPressed,
-    disabledContainerColor: Color = AshColors.DisabledContainer,
-    disabledContentColor: Color = AshColors.DisabledContent,
+    containerColor: Color = AshTheme.colors.primary,
+    contentColor: Color = AshTheme.colors.onPrimary,
+    pressedContainerColor: Color = AshTheme.colors.primaryPressed,
+    disabledContainerColor: Color = AshTheme.colors.disabledContainer,
+    disabledContentColor: Color = AshTheme.colors.disabledContent,
     shadowElevation: Dp = 0.dp,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -143,30 +143,30 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     @DrawableRes leadingIconRes: Int? = null,
-    containerColor: Color = AshColors.Surface,
-    contentColor: Color = AshColors.TextPrimary,
-    pressedContainerColor: Color = AshColors.SurfaceMuted,
-    outlineColor: Color = AshColors.OutlineStrong,
+    containerColor: Color = AshTheme.colors.surface,
+    contentColor: Color = AshTheme.colors.textPrimary,
+    pressedContainerColor: Color = AshTheme.colors.surfaceMuted,
+    outlineColor: Color = AshTheme.colors.outlineStrong,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val backgroundColor by animateColorAsState(
         targetValue = when {
-            !enabled -> AshColors.DisabledContainer
+            !enabled -> AshTheme.colors.disabledContainer
             isPressed -> pressedContainerColor
             else -> containerColor
         },
         label = "SecondaryButtonBackground",
     )
-    val foregroundColor = if (enabled) contentColor else AshColors.DisabledContent
+    val foregroundColor = if (enabled) contentColor else AshTheme.colors.disabledContent
 
     Row(
         modifier = modifier
             .defaultMinSize(minHeight = 56.dp)
             .clip(AshShapes.Button)
             .background(backgroundColor)
-            .border(BorderStroke(1.dp, if (enabled) outlineColor else AshColors.Outline), AshShapes.Button)
+            .border(BorderStroke(1.dp, if (enabled) outlineColor else AshTheme.colors.outline), AshShapes.Button)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
@@ -203,10 +203,10 @@ fun AshTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    contentColor: Color = AshColors.Primary,
+    contentColor: Color = AshTheme.colors.primary,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val color = if (enabled) contentColor else AshColors.DisabledContent
+    val color = if (enabled) contentColor else AshTheme.colors.disabledContent
 
     Box(
         modifier = modifier
@@ -239,8 +239,8 @@ fun AshIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = Color.Transparent,
-    pressedContainerColor: Color = AshColors.SurfaceMuted,
-    contentColor: Color = AshColors.TextPrimary,
+    pressedContainerColor: Color = AshTheme.colors.surfaceMuted,
+    contentColor: Color = AshTheme.colors.textPrimary,
     outlineColor: Color? = null,
     shape: Shape = CircleShape,
     iconSize: Dp = 22.dp,
@@ -281,7 +281,7 @@ fun AshIconButton(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = if (enabled) contentColor else AshColors.DisabledContent,
+            tint = if (enabled) contentColor else AshTheme.colors.disabledContent,
             modifier = Modifier.size(iconSize),
         )
     }

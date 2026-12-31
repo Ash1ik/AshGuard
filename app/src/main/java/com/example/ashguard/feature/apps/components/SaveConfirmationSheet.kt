@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ashguard.R
 import com.example.ashguard.core.ui.components.AshTextButton
 import com.example.ashguard.core.ui.components.PrimaryButton
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
@@ -64,7 +64,7 @@ fun SaveConfirmationSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = AshShapes.BottomSheet,
-        containerColor = AshColors.Surface,
+        containerColor = AshTheme.colors.surface,
         tonalElevation = 0.dp,
         dragHandle = {
             Box(
@@ -72,7 +72,7 @@ fun SaveConfirmationSheet(
                     .padding(top = 12.dp, bottom = 4.dp)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(AshShapes.Pill)
-                    .background(AshColors.OutlineStrong),
+                    .background(AshTheme.colors.outlineStrong),
             )
         },
     ) {
@@ -119,13 +119,13 @@ fun SaveConfirmationContent(
             modifier = Modifier
                 .size(72.dp)
                 .clip(CircleShape)
-                .background(AshColors.SuccessContainer),
+                .background(AshTheme.colors.successContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_check_circle),
                 contentDescription = null,
-                tint = AshColors.Success,
+                tint = AshTheme.colors.success,
                 modifier = Modifier.size(34.dp),
             )
         }
@@ -133,14 +133,14 @@ fun SaveConfirmationContent(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
-            color = AshColors.TextPrimary,
+            color = AshTheme.colors.textPrimary,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(AshSpacing.sm))
         Text(
             text = "AshGuard will ask for your PIN whenever you open a protected app.",
             style = MaterialTheme.typography.bodyMedium,
-            color = AshColors.TextSecondary,
+            color = AshTheme.colors.textSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 300.dp),
         )
@@ -163,14 +163,14 @@ fun SaveConfirmationContent(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(AshShapes.Pill)
-                            .background(AshColors.SurfaceMuted)
-                            .border(1.dp, AshColors.Outline, AshShapes.Pill),
+                            .background(AshTheme.colors.surfaceMuted)
+                            .border(1.dp, AshTheme.colors.outline, AshShapes.Pill),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "+${lockedApps.size - 4}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = AshColors.TextSecondary,
+                            color = AshTheme.colors.textSecondary,
                         )
                     }
                 }
@@ -205,7 +205,7 @@ private fun SaveConfirmationSheetPreview() {
         ) {
             Surface(
                 shape = AshShapes.BottomSheet,
-                color = AshColors.Surface,
+                color = AshTheme.colors.surface,
             ) {
                 Column {
                     Box(
@@ -218,7 +218,7 @@ private fun SaveConfirmationSheetPreview() {
                             modifier = Modifier
                                 .size(width = 36.dp, height = 4.dp)
                                 .clip(AshShapes.Pill)
-                                .background(AshColors.OutlineStrong),
+                                .background(AshTheme.colors.outlineStrong),
                         )
                     }
                     SaveConfirmationContent(

@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ashguard.R
-import com.example.ashguard.core.ui.theme.AshColors
+import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshShapes
 import com.example.ashguard.core.ui.theme.AshSpacing
@@ -62,7 +62,7 @@ fun ConfirmActionDialog(
                 .fillMaxWidth()
                 .padding(horizontal = AshSpacing.xl),
             shape = AshShapes.Dialog,
-            color = AshColors.Surface,
+            color = AshTheme.colors.surface,
             tonalElevation = 0.dp,
             shadowElevation = 24.dp,
         ) {
@@ -71,13 +71,13 @@ fun ConfirmActionDialog(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(if (destructive) AshColors.ErrorContainer else AshColors.PrimaryContainer),
+                        .background(if (destructive) AshTheme.colors.errorContainer else AshTheme.colors.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(iconRes),
                         contentDescription = null,
-                        tint = if (destructive) AshColors.Error else AshColors.Primary,
+                        tint = if (destructive) AshTheme.colors.error else AshTheme.colors.primary,
                         modifier = Modifier.size(26.dp),
                     )
                 }
@@ -86,13 +86,13 @@ fun ConfirmActionDialog(
                 Text(
                     text = title,
                     style = AshTextStyles.DialogTitle,
-                    color = AshColors.TextPrimary,
+                    color = AshTheme.colors.textPrimary,
                 )
                 Spacer(Modifier.height(AshSpacing.sm))
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AshColors.TextSecondary,
+                    color = AshTheme.colors.textSecondary,
                 )
 
                 if (!supportingNote.isNullOrBlank()) {
@@ -101,22 +101,22 @@ fun ConfirmActionDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(AshShapes.Small)
-                            .background(AshColors.Background)
-                            .border(1.dp, AshColors.Outline, AshShapes.Small)
+                            .background(AshTheme.colors.background)
+                            .border(1.dp, AshTheme.colors.outline, AshShapes.Small)
                             .padding(horizontal = AshSpacing.md, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_key),
                             contentDescription = null,
-                            tint = AshColors.TextSecondary,
+                            tint = AshTheme.colors.textSecondary,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(AshSpacing.sm))
                         Text(
                             text = supportingNote,
                             style = MaterialTheme.typography.bodySmall,
-                            color = AshColors.TextSecondary,
+                            color = AshTheme.colors.textSecondary,
                         )
                     }
                 }
@@ -135,8 +135,8 @@ fun ConfirmActionDialog(
                         text = confirmLabel,
                         onClick = onConfirm,
                         modifier = Modifier.weight(1f),
-                        containerColor = if (destructive) AshColors.Error else AshColors.Primary,
-                        pressedContainerColor = if (destructive) AshColors.ErrorPressed else AshColors.PrimaryPressed,
+                        containerColor = if (destructive) AshTheme.colors.error else AshTheme.colors.primary,
+                        pressedContainerColor = if (destructive) AshTheme.colors.errorPressed else AshTheme.colors.primaryPressed,
                     )
                 }
             }
