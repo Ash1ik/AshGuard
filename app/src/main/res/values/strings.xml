@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">AshGuard</string>
+    <string name="cd_go_back">Go back</string>
+    <string name="splash_tagline">Personal App Lock</string>
+    <string name="splash_caption">Private by design</string>
+</resources>
