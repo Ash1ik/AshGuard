@@ -1,4 +1,4 @@
-package com.example.ashguard.feature.onboarding.ui
+package com.example.ashguard.feature.pin.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -29,10 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,102 +58,41 @@ import com.example.ashguard.feature.pin.components.PinDots
 import com.example.ashguard.feature.pin.components.PinKeypad
 import com.example.ashguard.feature.pin.components.shuffledPinDigits
 
-private enum class PinSetupStep { Create, Confirm }
-
 /**
  * Initial PIN setup flow: collect a 6-digit PIN, then confirm it.
  *
- * The keypad is freshly shuffled whenever the screen is entered and whenever a new entry step
- * or retry starts, while staying stable during digit entry. Typed digits stay in temporary
- * in-memory UI state and are never logged, rendered or stored here.
- *
- * This screen only handles PIN entry and the matching check. Real secure PIN storage is left
- * for the host: see STEP 2-4 below and STEP 4-5 in AshGuardApp.
+ * All sensitive entry state lives in [PinLockViewModel]; this screen only renders the entered
+ * length, controls the keypad and forwards events. The keypad is shuffled when the ViewModel
+ * increments [PinUiState.keypadGeneration] for a new step or retry.
  */
 @Composable
 fun PinSetupScreen(
-    onPinConfirmed: (String) -> Unit,
+    uiState: PinUiState,
+    onDigit: (Char) -> Unit,
+    onBackspace: () -> Unit,
+    onBack: () -> Unit,
+    onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var stepName by rememberSaveable { mutableStateOf(PinSetupStep.Create.name) }
-    val step = PinSetupStep.valueOf(stepName)
+    val step = uiState.setupStep
+    val keypadDigits = remember(uiState.keypadGeneration) { shuffledPinDigits() }
+    val canGoBack = step == PinSetupStep.Confirm && !uiState.isSubmitting
 
-    // STEP 2 — Collect the new 6-digit PIN.
-    // These values are intentionally not saveable; they live in memory only while setting up.
-    var firstEntry by remember { mutableStateOf("") }
-    var currentInput by remember { mutableStateOf("") }
-    var showMismatch by remember { mutableStateOf(false) }
-    var keypadDigits by remember { mutableStateOf(shuffledPinDigits()) }
-
-    val canGoBack = step == PinSetupStep.Confirm
-
-    fun goBack() {
-        stepName = PinSetupStep.Create.name
-        firstEntry = ""
-        currentInput = ""
-        showMismatch = false
-        keypadDigits = shuffledPinDigits(previous = keypadDigits)
-    }
-
-    BackHandler(enabled = canGoBack) { goBack() }
-
-    val onDigit: (Char) -> Unit = { digit ->
-        if (currentInput.length < PIN_LENGTH) {
-            if (showMismatch) showMismatch = false
-            currentInput += digit
-        }
-    }
-
-    val onBackspace: () -> Unit = {
-        when {
-            showMismatch -> showMismatch = false
-            currentInput.isNotEmpty() -> currentInput = currentInput.dropLast(1)
-        }
-    }
-
-    val onContinue: () -> Unit = {
-        if (currentInput.length == PIN_LENGTH) {
-            when (step) {
-                PinSetupStep.Create -> {
-                    // STEP 2 — First entry accepted; continue to confirmation.
-                    // Add any PIN policy checks you need before moving to the next step.
-                    firstEntry = currentInput
-                    currentInput = ""
-                    showMismatch = false
-                    keypadDigits = shuffledPinDigits(previous = keypadDigits)
-                    stepName = PinSetupStep.Confirm.name
-                }
-
-                PinSetupStep.Confirm -> {
-                    // STEP 3 — Compare the confirmation with the first entry.
-                    if (currentInput == firstEntry) {
-                        val confirmedPin = currentInput
-                        // Clear the temporary UI entries before handing the PIN to the host.
-                        firstEntry = ""
-                        currentInput = ""
-                        showMismatch = false
-
-                        // STEP 4 — Pass the confirmed PIN to the host so it can be stored.
-                        // See AshGuardApp for secure storage and dashboard navigation.
-                        onPinConfirmed(confirmedPin)
-                    } else {
-                        currentInput = ""
-                        showMismatch = true
-                        keypadDigits = shuffledPinDigits(previous = keypadDigits)
-                    }
-                }
-            }
-        }
+    BackHandler(enabled = canGoBack) {
+        onBack()
     }
 
     PinSetupContent(
         step = step,
         digits = keypadDigits,
-        enteredLength = currentInput.length,
-        isError = showMismatch,
+        enteredLength = uiState.enteredLength,
+        isError = uiState.setupMismatch,
+        isSubmitting = uiState.isSubmitting,
+        inputEnabled = uiState.canEnterPin,
         canGoBack = canGoBack,
-        backspaceEnabled = currentInput.isNotEmpty() || showMismatch,
-        onBack = ::goBack,
+        backspaceEnabled = (uiState.enteredLength > 0 || uiState.setupMismatch) &&
+            uiState.canEnterPin,
+        onBack = onBack,
         onDigit = onDigit,
         onBackspace = onBackspace,
         onContinue = onContinue,
@@ -170,6 +106,8 @@ private fun PinSetupContent(
     digits: List<Char>,
     enteredLength: Int,
     isError: Boolean,
+    isSubmitting: Boolean,
+    inputEnabled: Boolean,
     canGoBack: Boolean,
     backspaceEnabled: Boolean,
     onBack: () -> Unit,
@@ -264,6 +202,7 @@ private fun PinSetupContent(
                     onDigit = onDigit,
                     onBackspace = onBackspace,
                     onDark = false,
+                    enabled = inputEnabled,
                     backspaceEnabled = backspaceEnabled,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -272,7 +211,9 @@ private fun PinSetupContent(
             PrimaryButton(
                 text = if (isConfirm) "Confirm PIN" else "Continue",
                 onClick = onContinue,
-                enabled = enteredLength == PIN_LENGTH,
+                enabled = enteredLength == PIN_LENGTH && inputEnabled,
+                loading = isSubmitting,
+                loadingText = "Saving PIN...",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
@@ -317,7 +258,7 @@ private fun SetupProgressHeader(
                 color = AshTheme.colors.textSecondary,
             )
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(2) { index ->
                     val active = index <= stepIndex
                     val color by animateColorAsState(
@@ -346,6 +287,8 @@ private fun PinSetupEmptyPreview() {
             digits = PIN_PREVIEW_LAYOUT,
             enteredLength = 0,
             isError = false,
+            isSubmitting = false,
+            inputEnabled = true,
             canGoBack = false,
             backspaceEnabled = false,
             onBack = {},
@@ -365,6 +308,8 @@ private fun PinSetupReadyPreview() {
             digits = PIN_PREVIEW_LAYOUT,
             enteredLength = PIN_LENGTH,
             isError = false,
+            isSubmitting = false,
+            inputEnabled = true,
             canGoBack = false,
             backspaceEnabled = true,
             onBack = {},
@@ -384,6 +329,8 @@ private fun PinSetupMismatchPreview() {
             digits = PIN_PREVIEW_LAYOUT_ALT,
             enteredLength = 0,
             isError = true,
+            isSubmitting = false,
+            inputEnabled = true,
             canGoBack = true,
             backspaceEnabled = true,
             onBack = {},

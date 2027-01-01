@@ -16,7 +16,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,38 +33,92 @@ import androidx.core.view.WindowCompat
 import com.example.ashguard.core.ui.theme.AshGuardTheme
 import com.example.ashguard.core.ui.theme.AshTheme
 import com.example.ashguard.feature.apps.ui.AppSelectionScreen
-import com.example.ashguard.feature.onboarding.ui.PinSetupScreen
+import com.example.ashguard.feature.pin.ui.PinAuthScreen
+import com.example.ashguard.feature.pin.ui.PinCheckingScreen
+import com.example.ashguard.feature.pin.ui.PinLockViewModel
+import com.example.ashguard.feature.pin.ui.PinSecurityErrorScreen
+import com.example.ashguard.feature.pin.ui.PinSetupScreen
+import com.example.ashguard.feature.pin.ui.PinSetupStep
+import com.example.ashguard.feature.pin.ui.PinStage
+import com.example.ashguard.feature.pin.ui.PinUiState
 import com.example.ashguard.feature.settings.ui.SettingsScreen
 
-/**
- * Destinations for the current app shell. State restoration and production navigation will live
- * in the real app architecture later.
- */
-private enum class AppRoute {
-    PinSetup,
+internal enum class AppRoute {
     AppSelection,
     Settings,
 }
 
+internal enum class AshGuardDestination {
+    Checking,
+    PinSetup,
+    PinAuthentication,
+    PinSecurityError,
+    AppSelection,
+    Settings,
+}
+
+internal fun resolveAshGuardDestination(
+    stage: PinStage,
+    unlockedRoute: AppRoute,
+): AshGuardDestination = when (stage) {
+    PinStage.Checking -> AshGuardDestination.Checking
+    PinStage.Setup -> AshGuardDestination.PinSetup
+    PinStage.Authenticate -> AshGuardDestination.PinAuthentication
+    PinStage.SecurityError -> AshGuardDestination.PinSecurityError
+    PinStage.Unlocked -> when (unlockedRoute) {
+        AppRoute.AppSelection -> AshGuardDestination.AppSelection
+        AppRoute.Settings -> AshGuardDestination.Settings
+    }
+}
+
 /**
- * Application shell: hosts the screens and wires the flows together. Installed apps are loaded
- * from PackageManager, while the selection remains in memory. PIN setup only collects the new
- * PIN; secure PIN storage and post-setup navigation are intentionally left for the STEP comments.
+ * Application shell and PIN gate.
  *
- * Launch uses the AndroidX SplashScreen API; no custom Compose splash UI is shown.
+ * Startup waits for [PinLockViewModel] to inspect secure storage before choosing setup,
+ * authentication or a fail-closed security error. Protected app screens are only rendered while
+ * the ViewModel is in [PinStage.Unlocked].
+ *
+ * The ViewModel is owned by [MainActivity] so its lifecycle observer can lock the session when
+ * the Activity moves to the background.
  */
 @Composable
-fun AshGuardApp(modifier: Modifier = Modifier) {
-    // STEP 1 — Check whether a PIN is already configured before choosing the first screen.
-    // Read your persistent setup flag / stored PIN here:
-    //   PIN already saved -> AppRoute.AppSelection (dashboard)
-    //   No PIN yet        -> AppRoute.PinSetup
-    // Placeholder: every fresh launch starts with PIN setup until Step 4 is implemented.
-    var routeName by rememberSaveable { mutableStateOf(AppRoute.PinSetup.name) }
-    val route = AppRoute.valueOf(routeName)
+fun AshGuardApp(
+    pinViewModel: PinLockViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val pinUiState by pinViewModel.uiState.collectAsState()
 
-    // In-memory selection state only; persistence will be added with the real app-lock logic.
-    var selectedAppIds by remember { mutableStateOf(emptySet<String>()) }
+    AshGuardAppContent(
+        pinUiState = pinUiState,
+        onPinDigit = pinViewModel::onDigit,
+        onPinBackspace = pinViewModel::onBackspace,
+        onSetupBack = pinViewModel::onBack,
+        onPinContinue = pinViewModel::onContinue,
+        onRetrySecurityCheck = pinViewModel::onRetrySecurityCheck,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun AshGuardAppContent(
+    pinUiState: PinUiState,
+    onPinDigit: (Char) -> Unit,
+    onPinBackspace: () -> Unit,
+    onSetupBack: () -> Unit,
+    onPinContinue: () -> Unit,
+    onRetrySecurityCheck: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var routeName by rememberSaveable { mutableStateOf(AppRoute.AppSelection.name) }
+    val unlockedRoute = runCatching { AppRoute.valueOf(routeName) }
+        .getOrDefault(AppRoute.AppSelection)
+
+    // Locked/checking states always ignore any restored protected-screen route.
+    LaunchedEffect(pinUiState.stage) {
+        if (pinUiState.stage != PinStage.Unlocked) {
+            routeName = AppRoute.AppSelection.name
+        }
+    }
 
     fun navigate(target: AppRoute) {
         routeName = target.name
@@ -79,21 +135,31 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
         }.getOrDefault(emptyList())
     }
 
-    // Keep the status/navigation bar icons legible for whichever theme is active.
-    val useDarkSystemBarIcons = AshTheme.colors.background.luminance() > 0.5f
+    var selectedAppIds by remember { mutableStateOf(emptySet<String>()) }
+
+    val destination = resolveAshGuardDestination(pinUiState.stage, unlockedRoute)
+    val useDarkSystemBarIcons =
+        destination != AshGuardDestination.PinAuthentication &&
+            AshTheme.colors.background.luminance() > 0.5f
     SystemBarIconAppearance(darkIcons = useDarkSystemBarIcons)
 
-    BackHandler(enabled = route == AppRoute.Settings) {
+    BackHandler(enabled = destination == AshGuardDestination.Settings) {
         navigate(AppRoute.AppSelection)
+    }
+
+    val shellBackground = if (destination == AshGuardDestination.PinAuthentication) {
+        AshTheme.colors.navy
+    } else {
+        AshTheme.colors.background
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AshTheme.colors.background),
+            .background(shellBackground),
     ) {
         AnimatedContent(
-            targetState = route,
+            targetState = destination,
             modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 val forward = targetState.ordinal >= initialState.ordinal
@@ -110,21 +176,31 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
                 )
             },
             label = "AshGuardScreenTransition",
-        ) { currentRoute ->
-            when (currentRoute) {
-                AppRoute.PinSetup -> PinSetupScreen(
-                    onPinConfirmed = { newPin ->
-                        // STEP 4 — Save the confirmed PIN configuration.
-                        // Replace this placeholder with real secure storage:
-                        //   - validate and hash/stretch `newPin` (never store the raw PIN)
-                        //   - persist the hash and mark initial PIN setup as complete
-                        //
-                        // STEP 5 — Navigate to the dashboard only after saving succeeds.
-                        // navigate(AppRoute.AppSelection)
-                    },
+        ) { currentDestination ->
+            when (currentDestination) {
+                AshGuardDestination.Checking -> PinCheckingScreen()
+
+                AshGuardDestination.PinSetup -> PinSetupScreen(
+                    uiState = pinUiState,
+                    onDigit = onPinDigit,
+                    onBackspace = onPinBackspace,
+                    onBack = onSetupBack,
+                    onContinue = onPinContinue,
                 )
 
-                AppRoute.AppSelection -> AppSelectionScreen(
+                AshGuardDestination.PinAuthentication -> PinAuthScreen(
+                    uiState = pinUiState,
+                    onDigit = onPinDigit,
+                    onBackspace = onPinBackspace,
+                    onUnlock = onPinContinue,
+                )
+
+                AshGuardDestination.PinSecurityError -> PinSecurityErrorScreen(
+                    errorKind = pinUiState.securityErrorKind,
+                    onRetry = onRetrySecurityCheck,
+                )
+
+                AshGuardDestination.AppSelection -> AppSelectionScreen(
                     apps = apps,
                     selectedAppIds = selectedAppIds,
                     onToggleApp = { id ->
@@ -139,7 +215,7 @@ fun AshGuardApp(modifier: Modifier = Modifier) {
                     onOpenSettings = { navigate(AppRoute.Settings) },
                 )
 
-                AppRoute.Settings -> SettingsScreen(
+                AshGuardDestination.Settings -> SettingsScreen(
                     lockedAppCount = selectedAppIds.size,
                     onBack = { navigate(AppRoute.AppSelection) },
                 )
@@ -172,6 +248,16 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 private fun AshGuardAppPreview() {
     AshGuardTheme {
-        AshGuardApp()
+        AshGuardAppContent(
+            pinUiState = PinUiState(
+                stage = PinStage.Setup,
+                setupStep = PinSetupStep.Create,
+            ),
+            onPinDigit = {},
+            onPinBackspace = {},
+            onSetupBack = {},
+            onPinContinue = {},
+            onRetrySecurityCheck = {},
+        )
     }
 }
