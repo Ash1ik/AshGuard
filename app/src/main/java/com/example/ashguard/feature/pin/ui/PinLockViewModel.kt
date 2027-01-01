@@ -7,6 +7,7 @@ import com.example.ashguard.PinSecurityContainer
 import com.example.ashguard.core.security.PinSecurityException
 import com.example.ashguard.core.security.auth.PinAttemptLimiter
 import com.example.ashguard.core.security.auth.PinAttemptStatus
+import com.example.ashguard.core.security.auth.PinAttemptTimeSource
 import com.example.ashguard.core.security.auth.PinAuthManager
 import com.example.ashguard.core.security.auth.PinAuthResult
 import com.example.ashguard.core.security.auth.PinSetupManager
@@ -38,12 +39,16 @@ import kotlinx.coroutines.withContext
  * state. A background transition immediately invalidates any active session and ignores results
  * from operations that started before the transition. Persistent PIN and attempt state are never
  * modified by the background lock; returning to the foreground revalidates them from storage.
+ *
+ * Lockout countdown presentation derives its remaining time from the injected monotonic time
+ * source. The persistent [PinAttemptLimiter] remains authoritative for enforcement.
  */
 class PinLockViewModel(
     private val pinSetupManager: PinSetupManager,
     private val pinAuthManager: PinAuthManager,
     private val pinRecordStore: PinRecordStore,
     private val pinAttemptLimiter: PinAttemptLimiter,
+    private val pinAttemptTimeSource: PinAttemptTimeSource,
     private val backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val countdownTickMillis: Long = DEFAULT_COUNTDOWN_TICK_MILLIS,
 ) : ViewModel() {
@@ -59,6 +64,7 @@ class PinLockViewModel(
     // The fields below are guarded by the ViewModel monitor (see @Synchronized methods).
     // Lifecycle state is unknown/fail-closed until the owner explicitly reports foreground.
     private var isForegroundConfirmed = false
+    private var isBackgrounded = false
     private var hasEnteredBackground = false
     private var sessionEpoch = 0L
     private var operationActive = false
@@ -85,6 +91,7 @@ class PinLockViewModel(
     fun onAppForegrounded() {
         if (isForegroundConfirmed) return
         isForegroundConfirmed = true
+        isBackgrounded = false
         if (!hasEnteredBackground) return
 
         pendingForegroundRefresh = true
@@ -102,9 +109,15 @@ class PinLockViewModel(
      * The in-flight security operation (if any) is intentionally not cancelled so failed attempts
      * and lockout updates finish persisting. Its result is ignored via the session epoch, and the
      * foreground refresh waits for it to complete before re-reading persistent state.
+     *
+     * `onStop` and `onDestroy` can both report the same background transition. Only the first
+     * callback for a transition locks and advances the session epoch; duplicates are ignored until
+     * a foreground signal starts the next transition cycle.
      */
     @Synchronized
     fun onAppBackgrounded() {
+        if (isBackgrounded) return
+        isBackgrounded = true
         isForegroundConfirmed = false
         hasEnteredBackground = true
         sessionEpoch += 1L
@@ -503,9 +516,9 @@ class PinLockViewModel(
 
     private fun startLockoutCountdown(initialMillis: Long) {
         countdownJob?.cancel()
+        countdownJob = null
         val initial = initialMillis.coerceAtLeast(0L)
         if (initial == 0L) {
-            countdownJob = null
             _uiState.update { current ->
                 if (current.stage == PinStage.Authenticate) {
                     current.copy(lockoutRemainingMillis = null)
@@ -516,30 +529,43 @@ class PinLockViewModel(
             return
         }
 
+        val deadline = saturatingAdd(pinAttemptTimeSource.elapsedRealtimeMillis(), initial)
         countdownJob = viewModelScope.launch {
-            var remaining = initial
-            while (remaining > 0L && isActive) {
+            while (isActive) {
+                val remaining = remainingMillis(
+                    deadline = deadline,
+                    now = pinAttemptTimeSource.elapsedRealtimeMillis(),
+                )
                 _uiState.update { current ->
                     if (current.stage == PinStage.Authenticate) {
-                        current.copy(lockoutRemainingMillis = remaining)
+                        current.copy(lockoutRemainingMillis = remaining.takeIf { it > 0L })
                     } else {
                         current
                     }
                 }
-                val step = minOf(remaining, countdownTickMillis)
-                delay(step)
-                remaining -= step
-            }
-            if (isActive) {
-                _uiState.update { current ->
-                    if (current.stage == PinStage.Authenticate) {
-                        current.copy(lockoutRemainingMillis = null)
-                    } else {
-                        current
-                    }
-                }
+                if (remaining <= 0L) return@launch
+                delay(minOf(remaining, countdownTickMillis))
             }
         }
+    }
+
+    private fun remainingMillis(
+        deadline: Long,
+        now: Long,
+    ): Long {
+        if (now >= deadline) return 0L
+        val remaining = deadline - now
+        return if (remaining < 0L) Long.MAX_VALUE else remaining
+    }
+
+    private fun saturatingAdd(
+        base: Long,
+        delta: Long,
+    ): Long {
+        if (delta > 0L && base > Long.MAX_VALUE - delta) {
+            return Long.MAX_VALUE
+        }
+        return base + delta
     }
 
     private fun launchForegroundRefresh(): Boolean =
@@ -639,9 +665,12 @@ class PinLockViewModel(
 
     override fun onCleared() {
         synchronized(this) {
+            if (!isBackgrounded) {
+                isBackgrounded = true
+                sessionEpoch += 1L
+            }
             isForegroundConfirmed = false
             hasEnteredBackground = true
-            sessionEpoch += 1L
             pendingForegroundRefresh = false
             operationActive = false
             stopCountdown()
@@ -665,6 +694,7 @@ class PinLockViewModel(
                             pinAuthManager = container.pinAuthManager,
                             pinRecordStore = container.pinRecordStore,
                             pinAttemptLimiter = container.pinAttemptLimiter,
+                            pinAttemptTimeSource = container.pinAttemptTimeSource,
                         ) as T
                     }
                     throw IllegalArgumentException(

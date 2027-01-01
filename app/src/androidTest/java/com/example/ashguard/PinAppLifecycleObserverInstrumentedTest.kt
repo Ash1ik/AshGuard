@@ -4,6 +4,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +58,20 @@ class PinAppLifecycleObserverInstrumentedTest {
 
             assertEquals(0, LifecycleProbeActivity.backgroundCount.get())
             assertEquals(2, LifecycleProbeActivity.foregroundCount.get())
+        }
+    }
+
+    @Test
+    fun finishingActivity_reportsBackground() {
+        val scenario = ActivityScenario.launch(LifecycleProbeActivity::class.java)
+        try {
+            assertEquals(1, LifecycleProbeActivity.foregroundCount.get())
+
+            scenario.close()
+
+            assertTrue(LifecycleProbeActivity.backgroundCount.get() >= 1)
+        } finally {
+            runCatching { scenario.close() }
         }
     }
 }

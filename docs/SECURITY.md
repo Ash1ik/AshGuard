@@ -128,9 +128,11 @@ uses the Activity's start/stop visibility boundary:
 - `onStop` (and non-configuration `onDestroy`) calls `PinLockViewModel.onAppBackgrounded()`, which
   synchronously moves the UI state to `Checking`, clears PIN char buffers, stops the lockout
   countdown, and increments a session epoch. Protected destinations therefore cannot render and
-  restored routes are ignored.
+  restored routes are ignored. Duplicate callbacks for the same background transition are
+  idempotent and do not advance the epoch or reset state again.
 - Configuration-change recreation (`isChangingConfigurations && !isFinishing`) is skipped so the
-  retained ViewModel stays unlocked across rotation.
+  retained ViewModel stays unlocked across rotation. Finishing the Activity is never treated as a
+  configuration change, so it still locks/invalidates the session.
 - `onPause` is intentionally not treated as background: transient overlays and an unfocused but
   still-visible multi-window pane keep the Activity started. Minimizing or hiding the Activity
   delivers `onStop` and locks.
@@ -144,12 +146,15 @@ monitor and is ignored if a background lock happened. If the app returns before 
 finishes, a foreground refresh is deferred until it completes and then re-reads the encrypted
 record and persistent attempt status. Returning to the foreground therefore shows authentication
 (or a still-active lockout); the background lock never resets the PIN record, failed-attempt count,
-or lockout deadline. Unlocked state is not persisted across process death and a new ViewModel
-always starts in `Checking`/locked state.
+or lockout deadline. The lockout countdown derives remaining time from the same monotonic
+elapsed-realtime source used by the limiter, while the persistent `PinAttemptLimiter` remains
+authoritative for enforcement on every submission and foreground revalidation. Unlocked state is
+not persisted across process death and a new ViewModel always starts in `Checking`/locked state.
 
 Screen-off/device-lock and Home/task-switch behavior rely on Android delivering `onStop`; the
 automated tests cover the observer mapping through `ActivityScenario` stop/start, pause-only,
-configuration recreation, and deterministic ViewModel lifecycle/race tests. Physical power-button,
+configuration recreation, finishing the Activity, and deterministic ViewModel lifecycle/race and
+countdown-timing tests. Physical power-button,
 recents, multi-window hardware, and real process-death scenarios on representative devices remain
 device-validation items.
 

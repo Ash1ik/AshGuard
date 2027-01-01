@@ -34,6 +34,7 @@ import kotlin.coroutines.CoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -51,6 +52,7 @@ class PinLockViewModelTest {
     private lateinit var pinAuthManager: PinAuthManager
     private lateinit var pinRecordStore: PinRecordStore
     private lateinit var pinAttemptLimiter: PinAttemptLimiter
+    private lateinit var monotonicTimeSource: FakePinAttemptTimeSource
 
     private val testRecord = PinSecurityRecord(
         salt = ByteArray(16) { index -> (index + 1).toByte() },
@@ -66,6 +68,7 @@ class PinLockViewModelTest {
         pinAuthManager = mockk()
         pinRecordStore = mockk()
         pinAttemptLimiter = mockk()
+        monotonicTimeSource = FakePinAttemptTimeSource(elapsedRealtimeMillis = 0L)
     }
 
     @Test
@@ -128,17 +131,58 @@ class PinLockViewModelTest {
         coVerify(exactly = 0) { pinAuthManager.verifyPin(any()) }
         coVerify(exactly = 0) { pinSetupManager.setupPin(any()) }
 
-        advanceTimeBy(1_000L)
-        runCurrent()
+        advanceCountdown(1_000L)
         assertEquals(29_000L, viewModel.uiState.value.lockoutRemainingMillis)
 
-        advanceTimeBy(29_000L)
-        runCurrent()
+        advanceCountdown(29_000L)
         state = viewModel.uiState.value
         assertNull(state.lockoutRemainingMillis)
         assertFalse(state.isLockedOut)
         assertTrue(state.canEnterPin)
 
+        coVerify(exactly = 0) { pinAuthManager.verifyPin(any()) }
+    }
+
+    @Test
+    fun lockoutCountdown_derivesRemainingTimeFromMonotonicClock() = runTest(testDispatcher) {
+        monotonicTimeSource.elapsedRealtimeMillis = 100_000L
+        stubStartupRequiresAuth(
+            status = PinAttemptStatus(
+                failedAttempts = 5,
+                isLockedOut = true,
+                remainingAttempts = 0,
+                remainingLockoutMillis = 30_000L,
+            )
+        )
+        val viewModel = createViewModel()
+        viewModel.onAppForegrounded()
+        runCurrent()
+
+        assertEquals(30_000L, viewModel.uiState.value.lockoutRemainingMillis)
+
+        // One scheduled tick fires, but the monotonic clock advanced 7.5 seconds since the
+        // authoritative status was read. A local decrement-by-tick counter would show 29 seconds.
+        monotonicTimeSource.elapsedRealtimeMillis = 107_500L
+        advanceTimeBy(1_000L)
+        runCurrent()
+        assertEquals(22_500L, viewModel.uiState.value.lockoutRemainingMillis)
+        assertTrue(viewModel.uiState.value.isLockedOut)
+
+        // Simulate a stalled/woken scheduler: the displayed remaining time catches up from the
+        // monotonic deadline instead of losing or retaining stale local counts.
+        monotonicTimeSource.elapsedRealtimeMillis = 129_500L
+        advanceTimeBy(1_000L)
+        runCurrent()
+        assertEquals(500L, viewModel.uiState.value.lockoutRemainingMillis)
+        assertTrue(viewModel.uiState.value.isLockedOut)
+
+        monotonicTimeSource.elapsedRealtimeMillis = 130_000L
+        advanceTimeBy(500L)
+        runCurrent()
+        val state = viewModel.uiState.value
+        assertNull(state.lockoutRemainingMillis)
+        assertFalse(state.isLockedOut)
+        assertTrue(state.canEnterPin)
         coVerify(exactly = 0) { pinAuthManager.verifyPin(any()) }
     }
 
@@ -446,13 +490,11 @@ class PinLockViewModelTest {
             assertEquals(0, viewModel.uiState.value.enteredLength)
             coVerify(exactly = 1) { pinAuthManager.verifyPin(PIN_B) }
 
-            advanceTimeBy(1_000L)
-            runCurrent()
+            advanceCountdown(1_000L)
             assertEquals(1_500L, viewModel.uiState.value.lockoutRemainingMillis)
             assertTrue(viewModel.uiState.value.isLockedOut)
 
-            advanceTimeBy(1_500L)
-            runCurrent()
+            advanceCountdown(1_500L)
             state = viewModel.uiState.value
             assertNull(state.lockoutRemainingMillis)
             assertFalse(state.isLockedOut)
@@ -793,10 +835,10 @@ class PinLockViewModelTest {
                     lockoutBootSessionId = "boot-1",
                 ),
             )
-            val timeSource = FakePinAttemptTimeSource(elapsedRealtimeMillis = 0L)
+            monotonicTimeSource = FakePinAttemptTimeSource(elapsedRealtimeMillis = 0L)
             pinAttemptLimiter = PinAttemptLimiter(
                 attemptStore = attemptStore,
-                timeSource = timeSource,
+                timeSource = monotonicTimeSource,
             )
             coEvery { pinRecordStore.getPinSecurityRecord() } returns testRecord
             val viewModel = createViewModel()
@@ -810,7 +852,7 @@ class PinLockViewModelTest {
 
             viewModel.onAppBackgrounded()
             assertEquals(PinUiState(stage = PinStage.Checking), viewModel.uiState.value)
-            timeSource.elapsedRealtimeMillis = 10_000L
+            monotonicTimeSource.elapsedRealtimeMillis = 10_000L
 
             viewModel.onAppForegrounded()
             runCurrent()
@@ -825,8 +867,7 @@ class PinLockViewModelTest {
             coVerify(exactly = 0) { pinAuthManager.verifyPin(any()) }
             coVerify(exactly = 0) { pinSetupManager.setupPin(any()) }
 
-            advanceTimeBy(1_000L)
-            runCurrent()
+            advanceCountdown(1_000L)
             state = viewModel.uiState.value
             assertEquals(19_000L, state.lockoutRemainingMillis)
             assertTrue(state.isLockedOut)
@@ -837,6 +878,127 @@ class PinLockViewModelTest {
             assertEquals(2, attemptStore.loadCount)
 
             viewModel.onAppBackgrounded()
+        }
+
+    @Test
+    fun duplicateBackgroundCallbacks_forSameTransition_incrementEpochOnce() =
+        runTest(testDispatcher) {
+            val viewModel = startAuthViewModel()
+            val initialEpoch = sessionEpochOf(viewModel)
+
+            viewModel.onAppBackgrounded()
+            val stateAfterFirstCallback = viewModel.uiState.value
+            val epochAfterFirstCallback = sessionEpochOf(viewModel)
+            assertEquals(initialEpoch + 1L, epochAfterFirstCallback)
+            assertEquals(PinUiState(stage = PinStage.Checking), stateAfterFirstCallback)
+
+            // onDestroy arrives after onStop for the same background transition. It must neither
+            // advance the epoch again nor publish a fresh reset state.
+            viewModel.onAppBackgrounded()
+            assertEquals(epochAfterFirstCallback, sessionEpochOf(viewModel))
+            assertSame(stateAfterFirstCallback, viewModel.uiState.value)
+
+            // A foreground cycle ends idempotency for the previous transition; the next background
+            // transition locks once more.
+            viewModel.onAppForegrounded()
+            advanceUntilIdle()
+            assertEquals(epochAfterFirstCallback, sessionEpochOf(viewModel))
+            viewModel.onAppBackgrounded()
+            val epochAfterSecondTransition = epochAfterFirstCallback + 1L
+            val stateAfterSecondTransition = viewModel.uiState.value
+            assertEquals(epochAfterSecondTransition, sessionEpochOf(viewModel))
+            viewModel.onAppBackgrounded()
+            assertEquals(epochAfterSecondTransition, sessionEpochOf(viewModel))
+            assertSame(stateAfterSecondTransition, viewModel.uiState.value)
+        }
+
+    @Test
+    fun background_duringAuthVerification_ignoresStaleInvalidPinResult() =
+        runTest(testDispatcher) {
+            val (viewModel, verification) = startPendingAuthVerification()
+            viewModel.onAppBackgrounded()
+            verification.complete(PinAuthResult.InvalidPin(3))
+            advanceUntilIdle()
+
+            assertEquals(PinUiState(stage = PinStage.Checking), viewModel.uiState.value)
+
+            viewModel.onAppForegrounded()
+            advanceUntilIdle()
+            assertEquals(PinUiState(stage = PinStage.Authenticate), viewModel.uiState.value)
+        }
+
+    @Test
+    fun background_duringAuthVerification_ignoresStaleLockoutResult() =
+        runTest(testDispatcher) {
+            val (viewModel, verification) = startPendingAuthVerification()
+            viewModel.onAppBackgrounded()
+            verification.complete(PinAuthResult.LockedOut(30_000L))
+            advanceUntilIdle()
+
+            assertEquals(PinUiState(stage = PinStage.Checking), viewModel.uiState.value)
+            advanceCountdown(1_000L)
+            assertEquals(PinUiState(stage = PinStage.Checking), viewModel.uiState.value)
+
+            viewModel.onAppForegrounded()
+            advanceUntilIdle()
+            assertEquals(PinUiState(stage = PinStage.Authenticate), viewModel.uiState.value)
+        }
+
+    @Test
+    fun background_duringAuthVerification_ignoresStalePinNotSetResult() =
+        runTest(testDispatcher) {
+            val (viewModel, verification) = startPendingAuthVerification()
+            viewModel.onAppBackgrounded()
+            verification.complete(PinAuthResult.PinNotSet)
+            advanceUntilIdle()
+
+            assertEquals(PinUiState(stage = PinStage.Checking), viewModel.uiState.value)
+
+            viewModel.onAppForegrounded()
+            advanceUntilIdle()
+            assertEquals(PinUiState(stage = PinStage.Authenticate), viewModel.uiState.value)
+        }
+
+    @Test
+    fun background_duringAuthVerification_ignoresStaleSecurityError() =
+        runTest(testDispatcher) {
+            val (viewModel, verification) = startPendingAuthVerification()
+            viewModel.onAppBackgrounded()
+            verification.completeExceptionally(PinRecordCryptoException("stale crypto failure"))
+            advanceUntilIdle()
+
+            assertEquals(PinUiState(stage = PinStage.Checking), viewModel.uiState.value)
+
+            viewModel.onAppForegrounded()
+            advanceUntilIdle()
+            assertEquals(PinUiState(stage = PinStage.Authenticate), viewModel.uiState.value)
+        }
+
+    @Test
+    fun staleForegroundRevalidation_afterAnotherBackground_isRejected() =
+        runTest(testDispatcher) {
+            val statusGate = CompletableDeferred<PinAttemptStatus>()
+            val viewModel = startAuthViewModel()
+            coEvery { pinAttemptLimiter.getStatus() } coAnswers { statusGate.await() }
+
+            viewModel.onAppBackgrounded()
+            viewModel.onAppForegrounded()
+            runCurrent()
+            assertEquals(PinStage.Checking, viewModel.uiState.value.stage)
+
+            // A second background transition makes the in-flight revalidation's captured epoch
+            // stale before its status read completes.
+            viewModel.onAppBackgrounded()
+            statusGate.complete(unlockedStatus())
+            advanceUntilIdle()
+            assertEquals(PinUiState(stage = PinStage.Checking), viewModel.uiState.value)
+
+            coEvery { pinAttemptLimiter.getStatus() } returns unlockedStatus()
+            viewModel.onAppForegrounded()
+            advanceUntilIdle()
+            assertEquals(PinUiState(stage = PinStage.Authenticate), viewModel.uiState.value)
+            coVerify(exactly = 3) { pinRecordStore.getPinSecurityRecord() }
+            coVerify(exactly = 3) { pinAttemptLimiter.getStatus() }
         }
 
     @Test
@@ -912,9 +1074,34 @@ class PinLockViewModelTest {
         pinAuthManager = pinAuthManager,
         pinRecordStore = pinRecordStore,
         pinAttemptLimiter = pinAttemptLimiter,
+        pinAttemptTimeSource = monotonicTimeSource,
         backgroundDispatcher = backgroundDispatcher,
         countdownTickMillis = countdownTickMillis,
     )
+
+    private fun TestScope.advanceCountdown(millis: Long) {
+        monotonicTimeSource.elapsedRealtimeMillis += millis
+        advanceTimeBy(millis)
+        runCurrent()
+    }
+
+    private fun TestScope.startPendingAuthVerification():
+        Pair<PinLockViewModel, CompletableDeferred<PinAuthResult>> {
+        val verification = CompletableDeferred<PinAuthResult>()
+        val viewModel = startAuthViewModel()
+        coEvery { pinAuthManager.verifyPin(PIN_A) } coAnswers { verification.await() }
+        enterPin(viewModel, PIN_A)
+        viewModel.onContinue()
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isSubmitting)
+        return viewModel to verification
+    }
+
+    private fun sessionEpochOf(viewModel: PinLockViewModel): Long {
+        val field = PinLockViewModel::class.java.getDeclaredField("sessionEpoch")
+        field.isAccessible = true
+        return field.getLong(viewModel)
+    }
 
     private fun stubStartupRequiresSetup() {
         coEvery { pinRecordStore.getPinSecurityRecord() } returns null
